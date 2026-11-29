@@ -14,13 +14,20 @@ const CHECKOUT = { // scene id → Polar checkout link
   map: "https://buy.polar.sh/polar_cl_QMp4eG8VXJfqA1UUkwyydMj42F0tnJmN9JDLF0bafPl",
   pinewood: "https://buy.polar.sh/polar_cl_MpR74xXJKsWkoU1ozgOkQNqPHaQVzTPCtTE3C1P1D3z",
   slopes: "https://buy.polar.sh/polar_cl_wXDY4e9YJ05W84mJLc9toiXsNVHhKORqaZwSM1d9S9i",
-  topo: "https://buy.polar.sh/polar_cl_aZP8GMm0tS0w3m4YpfrxmqMxeMneTwWGPEX5v1kjh55"
+  topo: "https://buy.polar.sh/polar_cl_aZP8GMm0tS0w3m4YpfrxmqMxeMneTwWGPEX5v1kjh55",
+  curves: "https://buy.polar.sh/polar_cl_NFVcbsCXp9xTmwfivuoO3vqed9mcZk5mdLJpR3UgE0c",
+  glasscurves: "https://buy.polar.sh/polar_cl_kABxoYzwKD7gKyQkG4nrqfRcmPrx7HaNHSe9W3i1Q7h",
+  silk: "https://buy.polar.sh/polar_cl_yUGZOab19VQqZdT64tFvpm4EZLz652Vm9iR232nArUI",
+  facets: "https://buy.polar.sh/polar_cl_0NuQNf9hgP2OVsFZY2TM9STHARhK9lIhIeKCR4a8JoP",
+  hexglow: "https://buy.polar.sh/polar_cl_kacbg9GdypobzOTcrGaIzofOisu1aA1NUJsw50sgVz2",
+  wallpaper: "https://buy.polar.sh/polar_cl_iIypwbXadSeP5T9Ox6WmUU48aO3Gc1gicnZla4EuTPm"
 };
 
 const SCENES = [
   ["lagoon", "Lagoon", "Sandy beaches on a turquoise sea", true],
   ["meadow", "Cloud Meadow", "Clouds drifting over a sunny field", true],
   ["metro", "Metro", "Skyscraper rooftops above the city", true],
+  ["arcs", "Arcs", "Soft arcs of light that part around your icons", true],
   ["blossom", "Blossom Pond", "Cherry-blossom canopies over a koi pond", false],
   ["amber", "Amberwood", "Autumn treetops over a golden field", false],
   ["forest", "Forest", "Sunny clearings in a deep, many-treed wood", false],
@@ -33,12 +40,18 @@ const SCENES = [
   ["frost", "Frostland", "Ice floes below a snowy village", false],
   ["cinder", "Cinder", "Basalt plateaus in a sea of lava", false],
   ["topo", "Topograph", "Your icons as hilltops on a contour map", false],
-  ["map", "Map", "An inked map of your home region, or your own neighborhood street by street", false]
+  ["map", "Map", "An inked map of your home region, or your own neighborhood street by street", false],
+  ["wallpaper", "Your Wallpaper", "Your own live macOS wallpaper with your icons set into it, in seven styles", false],
+  ["curves", "Flowing Curves", "Layered contour bands that bend around your icons", false],
+  ["glasscurves", "Glass Curves", "Curves in layers of liquid glass over a vivid gradient", false],
+  ["silk", "Silk", "Satin folds that swell around your icons", false],
+  ["facets", "Facets", "A low-poly field that rises into crystal under your icons", false],
+  ["hexglow", "Hex Glow", "Hexagon tiles whose seams glow around your icons", false]
 ];
 
 const darkMode = matchMedia("(prefers-color-scheme: dark)");
 const stillMotion = matchMedia("(prefers-reduced-motion: reduce)");
-const MEDIA = "?v=2";   // bump when the stills and loops are re-rendered, so browsers don't keep the old ones
+const MEDIA = "?v=3";   // bump when the stills and loops are re-rendered, so browsers don't keep the old ones
 const thumbSrc = id => `${IMG}thumbs/${id}${darkMode.matches ? "-night" : ""}.jpg${MEDIA}`;
 const fullSrc = id => `${IMG}${id}${darkMode.matches ? "-night" : ""}.jpg${MEDIA}`;
 const loopSrc = (id, hd) => `${IMG}loops${hd ? "-hd" : ""}/${id}${darkMode.matches ? "-night" : ""}.mp4${MEDIA}`;

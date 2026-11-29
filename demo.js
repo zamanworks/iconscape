@@ -39,7 +39,9 @@
               moonLit: true, drift: true, birds: "songbird", flutter: true,
               walkers: [{ kind: "kiteKid", minV: 70, step: 55, clearance: 30 }, { kind: "cat", minV: 50, step: 40, clearance: 20 }] },
     metro: { mode: 2, seed: 83, warp: 0, roundness: 0.12, blend: 6, cell: 30, jitter: false, moon: 0, bg: "metro",
-             tint: true, clouds: 0.08, birds: "crow", cars: true }
+             tint: true, clouds: 0.08, birds: "crow", cars: true },
+    // Arcs (Minimal.swift): no warp; a move eases each spot's value from old to new, with a ripple from where icons land.
+    arcs: { mode: 3, seed: 11, warp: 0, roundness: 0.6, blend: 40, moon: 0, moveTime: 1440, blendMove: true }
   };
   let sceneId = "lagoon", sc = SCENES.lagoon;
 
@@ -97,6 +99,7 @@
 
   // The app's move morph: the old clearings sink, the new ones rise, everything else stays still.
   function morphField(m, t, out) {
+    if (sc.blendMove) { for (let i = 0; i < N; i++) out[i] = m.a[i] + (m.b[i] - m.a[i]) * t; return out; }
     const R = 520, K = 140, u = 1 - t;
     const sink = R * Math.pow(t, 1.4), rise = R * Math.pow(u, 2.3);
     const wa = 1 - sst(0, 0.12, t), wb = sst(0.72, 1, t);
@@ -206,7 +209,7 @@
       in vec2 p; void main() { gl_Position = vec4(p, 0.0, 1.0); }`;
     const fs = `#version 300 es
       precision highp float; precision highp int;
-      uniform sampler2D field, depth, bgDay, bgNight; uniform vec2 res; uniform float night; uniform int mode;
+      uniform sampler2D field, depth, bgDay, bgNight; uniform vec2 res; uniform float night; uniform int mode; uniform vec4 rip;
       out vec4 o;
       const vec2 dims = vec2(${cols}.0, ${rows}.0);
       uint hash2(int x, int y, int s) {
@@ -262,6 +265,35 @@
           c = mix(c, moonGrade(c), night);
         } else if (mode == 1) {                             // Cloud Meadow: the field itself (clouds are drawn above)
           c = bg;
+        } else if (mode == 3) {                             // Arcs (Minimal.swift, the Aqua colors)
+          vec3 c0 = mix(${v3(0x6FA9DC)}, ${v3(0x1F4C86)}, night), c1 = mix(${v3(0x2E6DB8)}, ${v3(0x0F2D5E)}, night),
+               c2 = mix(${v3(0x173F8C)}, ${v3(0x081833)}, night);
+          vec2 sz = vec2(${VW}.0, ${VH}.0), q = pt / sz;
+          float glow = exp(-(pow((q.x - 0.62) / 0.55, 2.0) + pow((q.y - 0.25) / 0.6, 2.0)));
+          c = mix(mix(c1, c2, clamp(q.y * 0.9 + (1.0 - q.x) * 0.15, 0.0, 1.0)), c0, glow * 0.75);
+          vec2 r = normalize(pt - vec2(1.2, 1.5) * sz);
+          float part = ((1.0 - smoothstep(-30.0, 260.0, vAt(pt - r * 70.0))) - (1.0 - smoothstep(-30.0, 260.0, vAt(pt + r * 70.0)))) * 90.0;
+          if (rip.w > 0.0) {
+            float t = rip.z, rq = (length(pt - rip.xy) - t * 1100.0) / 70.0;
+            if (abs(rq) < 3.0) part += t * (1.0 - t) * (1.0 - t) * 120.0 * exp(-rq * rq) * sin(rq * 2.6);
+          }
+          float calm = smoothstep(-10.0, 60.0, v), near = 1.0 - smoothstep(0.0, 180.0, v);
+          c = mix(c, c0, (1.0 - calm) * mix(0.28, 0.22, night));
+          float diag = length(sz);
+          vec4 sheets[8] = vec4[8](vec4(1.25, 1.55, 1.35, 300.0), vec4(1.05, 1.75, 1.42, 200.0), vec4(1.45, 1.3, 1.2, 340.0),
+            vec4(0.8, 2.0, 1.55, 160.0), vec4(1.6, 1.6, 1.62, 260.0), vec4(1.3, 1.15, 0.95, 220.0), vec4(0.6, 1.6, 1.15, 240.0),
+            vec4(0.9, 1.35, 0.95, 180.0));
+          for (int i = 0; i < 8; i++) {
+            vec4 sh = sheets[i];
+            vec2 cc = sh.xy * sz;
+            float into = sh.z * diag * 0.62 - (length(pt - cc) - part), th = sh.w;
+            if (into <= -2.0 || into >= th) continue;
+            float along = atan(pt.y - cc.y, pt.x - cc.x);
+            float ends = smoothstep(-3.0, -2.5, along) * (1.0 - smoothstep(-1.5, -1.05, along));
+            float body = (1.0 - into / th) * mix(0.14, 0.1, night);
+            float rim = exp(-max(0.0, into) / 2.5) * mix(0.26, 0.18, night) * (1.0 + near * 1.3);
+            c = mix(c, vec3(1.0), clamp((body + rim) * smoothstep(-2.0, 0.6, into) * ends * calm * (i % 2 == 0 ? 1.0 : 0.75), 0.0, 1.0));
+          }
         } else {                                            // Metro: rooftops, office walls below them, cast shadows
           const float P = 52.0;
           vec3 tint = ${v3(0x0A1030)}, warm = ${v3(0xFFA94D)}, bulbC = ${v3(0xFFD27A)};
@@ -319,7 +351,7 @@
     texture(0, "field");
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.R16F, cols, rows, 0, gl.RED, gl.FLOAT, new Float32Array(N));
     if (gl.getError() !== gl.NO_ERROR) return null;
-    const uRes = gl.getUniformLocation(prog, "res"), uNight = gl.getUniformLocation(prog, "night"), uMode = gl.getUniformLocation(prog, "mode");
+    const uRes = gl.getUniformLocation(prog, "res"), uNight = gl.getUniformLocation(prog, "night"), uMode = gl.getUniformLocation(prog, "mode"), uRip = gl.getUniformLocation(prog, "rip");
     return {
       gpu: true,
       resize(w, h) { cv.width = w; cv.height = h; gl.viewport(0, 0, w, h); gl.uniform2f(uRes, w, h); },
@@ -330,7 +362,8 @@
           gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im);
         }
       },
-      draw(f, nightAmt, mode) {
+      draw(f, nightAmt, mode, r = [0, 0, 0, 0]) {
+        gl.uniform4f(uRip, r[0], r[1], r[2], r[3]);
         gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, texs[0]);
         gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, cols, rows, gl.RED, gl.FLOAT, f);
         if (mode === 0) {
@@ -502,6 +535,7 @@
   };
   // Each scene's moving life, fetched the first time the scene is shown (or preloaded once the page settles).
   const SCENE_ART = {
+    arcs: [],
     lagoon: ["gull-0", "gull-1", "gull-shadow-0", "gull-shadow-1", "cloudShadow"],
     meadow: ["lumps", "kiteKid-0", "kiteKid-1", "kiteKid-kite", "cat-0", "cat-1", "drift0", "drift1", "drift2", "drift0-shadow", "drift1-shadow",
              "drift2-shadow", "butterfly0", "butterfly1", "butterfly2", "butterfly3", "firefly", "songbird-shadow-0", "songbird-shadow-1"],
@@ -796,7 +830,10 @@
     for (const key of ["b", "kept", "left", "arrived"]) jobs.push(() => {
       done[key] = (key === "b" || (key === "kept" ? keptR : key === "left" ? leftR : arrivedR).length) ? warped(raws[key], s) : raws[key];
     });
-    morph = { a, jobs, done, t0: 0, dur: reduceMotion ? 1 : sc.moveTime || 1250 };
+    // Where the moved icons land (the middle of them): Arcs' ripple runs out from there.
+    const land = arrivedR.length ? arrivedR : leftR;
+    const origin = land.length ? [land.reduce((t, r) => t + r.x + r.w / 2, 0) / land.length, land.reduce((t, r) => t + r.y + r.h / 2, 0) / land.length] : null;
+    morph = { a, jobs, done, origin, t0: 0, dur: reduceMotion ? 1 : sc.moveTime || 1250 };
     wake();
   }
   function prepareMorph() {
@@ -1236,12 +1273,13 @@
     running = false;
     if (!visible || document.hidden) return;
     const dt = Math.min(0.1, (now - (last || now)) / 1000); last = now;
-    let f = cur, groundDirty = redrawAll;
+    let f = cur, groundDirty = redrawAll, rip = [0, 0, 0, 0];
     if (morph && !morph.t0) prepareMorph();
     if (morph && !morph.t0) f = morph.a;
     else if (morph) {
       const t = morphT();
       f = morphField(morph, ease(t), work);
+      if (morph.origin && sc.blendMove) rip = [morph.origin[0], morph.origin[1], t, 1];
       stepPuffs(t);
       groundDirty = true;
       if (t >= 1) { morph = null; settlePuffs(cur); settleLife(cur); }
@@ -1250,7 +1288,7 @@
     nightAmt += Math.sign(goal - nightAmt) * Math.min(Math.abs(goal - nightAmt), dt / 1.6);
     root.style.setProperty("--night", nightAmt.toFixed(3));
     if (nightAmt !== was) groundDirty = true;
-    if (groundDirty) { ground.draw(f, nightAmt, sc.mode); drawPuffs(); redrawAll = false; }
+    if (groundDirty) { ground.draw(f, nightAmt, sc.mode, rip); drawPuffs(); redrawAll = false; }
     if (surf) {                                       // the surf rolls on at 30 fps, only on Lagoon
       const on = sceneId === "lagoon";
       if (surfCv.hidden === on) surfCv.hidden = !on;

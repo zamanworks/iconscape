@@ -11,8 +11,8 @@
 <meta property="og:title" content="All scenes · Iconscape">
 <meta property="og:description" content="Every Iconscape scene: living wallpapers that grow around your desktop icons.">
 <meta property="og:url" content="https://iconscape.app/scenes.html">
-<meta property="og:image" content="https://iconscape.app/img/share.jpg?v=1.3.1">
-<meta property="og:image:secure_url" content="https://iconscape.app/img/share.jpg?v=1.3.1">
+<meta property="og:image" content="https://iconscape.app/img/share.jpg?v=2.0.0">
+<meta property="og:image:secure_url" content="https://iconscape.app/img/share.jpg?v=2.0.0">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="2400">
 <meta property="og:image:height" content="1260">
@@ -20,14 +20,14 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="All scenes · Iconscape">
 <meta name="twitter:description" content="Every Iconscape scene: living wallpapers that grow around your desktop icons.">
-<meta name="twitter:image" content="https://iconscape.app/img/share.jpg?v=1.3.1">
+<meta name="twitter:image" content="https://iconscape.app/img/share.jpg?v=2.0.0">
 <meta name="twitter:image:alt" content="Iconscape: your desktop, alive. A Mac desktop with Lagoon by day and Metro at night growing around the icons.">
 <meta name="description" content="Every Iconscape scene: living wallpapers that grow around your desktop icons.">
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" type="image/png" sizes="96x96" href="/img/favicon-96.png">
 <link rel="icon" type="image/png" sizes="192x192" href="/img/favicon-192.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=1.3.1"><link rel="stylesheet" href="preview.css?v=1.2.16-5">
+<link rel="stylesheet" href="style.css?v=2.0.0"><link rel="stylesheet" href="preview.css?v=2.0.0">
 </head>
 <body>
 <header class="nav">
@@ -37,7 +37,7 @@
 <main class="scenes-page">
   <div class="head">
     <h1>All scenes</h1>
-    <p>Every scene is generated to fit your icons and your screen, so no two desktops look alike. Lagoon, Cloud Meadow, and Metro are free. Try the rest in the app before you buy: $2 each, or all of them, including every future scene, with Every scene.</p>
+    <p>Every scene is generated to fit your icons and your screen, so no two desktops look alike. Lagoon, Cloud Meadow, Metro, and Arcs are free. Try the rest in the app before you buy: $2 each, or all of them, including every future scene, with Every scene.</p>
   </div>
   <div class="grid" id="grid"></div>
 </main>
@@ -54,11 +54,20 @@
   <button class="lb-next" aria-label="Next scene">›</button>
 </div>
 
-<script src="scenes.js?v=1.2.16-5"></script>
+<script src="scenes.js?v=2.0.0"></script>
 <script>
 // Each scene as a tile: hovering plays its loop over the picture, clicking opens it large.
+// Grouped like Settings › Scenes: the scenery scenes, then Minimal, then Your Wallpaper (the enlarged view steps through them in this order too).
 const grid = document.getElementById("grid");
+const GROUPS = [["Minimal", ["arcs", "curves", "glasscurves", "silk", "facets", "hexglow"]], ["Your Wallpaper", ["wallpaper"]]];
+const groupOf = id => GROUPS.findIndex(([, ids]) => ids.includes(id)) + 1;
+SCENES.sort((a, b) => groupOf(a[0]) - groupOf(b[0]));
 SCENES.forEach(([id, name, blurb, free], i) => {
+  if (i && groupOf(id) !== groupOf(SCENES[i - 1][0])) {
+    const h = document.createElement("h2");
+    h.className = "grid-group"; h.textContent = GROUPS[groupOf(id) - 1][0];
+    grid.appendChild(h);
+  }
   const t = document.createElement("button");
   t.className = "scene"; t.dataset.id = id;
   t.innerHTML = `<span class="scene-art"><img src="${thumbSrc(id)}" alt="" loading="lazy" width="720" height="468"><video muted loop playsinline preload="none" aria-hidden="true"></video></span>
@@ -80,7 +89,7 @@ const more = document.createElement("div");
 more.className = "scene scene-more";
 more.innerHTML = `<span class="scene-art more-art" aria-hidden="true"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span></span>
   <span class="scene-meta"><span><b>And many more in the works</b><small>New scenes are on the way, and they're included with Every scene.</small></span></span>`;
-grid.appendChild(more);
+grid.insertBefore(more, grid.querySelector(".grid-group"));
 darkMode.addEventListener("change", () => {
   grid.querySelectorAll(".scene[data-id]").forEach(t => { t.querySelector("img").src = thumbSrc(t.dataset.id); });
   if (!lb.hidden) openLB(cur);

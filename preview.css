@@ -135,6 +135,7 @@
 .sw-lagoon { background: url(img/mini/lagoon.jpg?v=2) center / cover; }
 .sw-meadow { background: url(img/mini/meadow.jpg?v=2) center / cover; }
 .sw-metro { background: url(img/mini/metro.jpg?v=2) center / cover; }
+.sw-arcs { background: url(img/mini/arcs.jpg?v=2) center / cover; }
 .dp-item { display: block; width: 100%; text-align: left; border: 0; background: none; font: inherit; padding: 6px 6px; border-radius: 6px; cursor: pointer; color: inherit; }
 .dp-item:hover { background: #0d7f96; color: #fff; }
 .dp-note { color: #8a8378; font-size: 11.5px; padding: 8px 6px 2px; border-top: 1px solid rgba(0, 0, 0, .1); margin-top: 6px; }

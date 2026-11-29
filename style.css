@@ -132,6 +132,7 @@ main > section { padding-left: max(16px, calc((100vw - 1160px) / 2)); padding-ri
 .scenes-page h1 { font-size: clamp(36px, 6vw, 52px); }
 .scenes-page .head p { color: var(--ink-2); margin-top: 12px; max-width: 680px; }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 40px 28px; margin-top: 44px; }
+.grid-group { grid-column: 1 / -1; font-size: 26px; margin: 24px 0 -16px; }
 .scene { font: inherit; color: inherit; text-align: left; padding: 0; background: none; border: 0; cursor: zoom-in; display: flex; flex-direction: column; }
 .scene-art { position: relative; display: block; border-radius: var(--radius); overflow: hidden; box-shadow: 0 0 0 1px var(--line); transition: transform .25s ease, box-shadow .25s ease; }
 .scene:hover .scene-art { transform: translateY(-4px); box-shadow: var(--shadow); }

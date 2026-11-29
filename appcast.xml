@@ -5,6 +5,15 @@
     <link>https://iconscape.app/appcast.xml</link>
     <language>en</language>
     <item>
+      <title>Iconscape 2.0.0</title>
+      <pubDate>Sun, 29 Nov 2026 20:20:58 GMT</pubDate>
+      <sparkle:version>34</sparkle:version>
+      <sparkle:shortVersionString>2.0.0</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+      <description><![CDATA[<p>Iconscape 2.0 brings two new kinds of scenes. Minimal is a set of six calm patterns that bend, rise, or glow around your icons: Arcs (free for everyone), Flowing Curves, Glass Curves, Silk, Facets, and Hex Glow, each in several colors. Your Wallpaper keeps your own live macOS wallpaper, Dynamic and Aerial ones included, and sets your icons into it in seven styles, from Liquid Glass to Spotlight. Like macOS&#x27;s own wallpapers, it goes dark with Dark Mode. Every new scene is included with All Themes. Also new: Map can find street addresses and coordinates, and you can rename the pin&#x27;s label. Clay Court and Hardcourt now always fit four courts to your screen. Plus smoother moves and several fixes.</p>]]></description>
+      <enclosure url="https://github.com/zamanworks/iconscape/releases/download/v2.0.0/Iconscape-2.0.0.dmg" type="application/octet-stream" sparkle:edSignature="WJgrVZi5mA4dmafhy6t8WryzT5Ma5fEPsifuC+cz9hRaq+C4HIeGk4D4AIX9WoxgEamGa1KQyTGsQTZQu/D6CA==" length="10240265" />
+    </item>
+    <item>
       <title>Iconscape 1.3.1</title>
       <pubDate>Fri, 27 Nov 2026 22:09:37 GMT</pubDate>
       <sparkle:version>33</sparkle:version>
