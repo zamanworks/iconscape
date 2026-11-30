@@ -263,3 +263,24 @@ main > section { padding-left: max(16px, calc((100vw - 1160px) / 2)); padding-ri
   .lb-prev, .lb-next { position: absolute; bottom: 20px; }
   .lb-prev { left: calc(50% - 56px); } .lb-next { right: calc(50% - 56px); }
 }
+
+/* "What's new in 2.0": a small pill above the headline that opens the launch video. */
+.news-pill { display: inline-flex; align-items: center; gap: 10px; margin: 0 0 22px; padding: 6px 14px 6px 6px; border-radius: 999px;
+  font: inherit; font-size: 14px; font-weight: 600; color: var(--ink); background: color-mix(in srgb, var(--accent) 8%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 28%, transparent); cursor: pointer; transition: background .2s, border-color .2s; }
+.news-pill:hover { background: color-mix(in srgb, var(--accent) 14%, transparent); border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
+.news-pill:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.np-tag { padding: 3px 9px; border-radius: 999px; background: var(--accent); color: var(--accent-ink); font-size: 12px; letter-spacing: .04em; }
+.news-pill svg { width: 13px; height: 13px; color: var(--accent); }
+.wn { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 24px 16px;
+  background: rgba(8, 10, 14, .82); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); opacity: 0; transition: opacity .25s; }
+.wn[hidden] { display: none; }
+.wn.show { opacity: 1; }
+.wn-box { width: min(1180px, 100%); aspect-ratio: 16 / 9; max-height: calc(100vh - 96px); border-radius: 14px; overflow: hidden;
+  box-shadow: 0 30px 80px -20px rgba(0, 0, 0, .6); background: #000; transform: scale(.97); transition: transform .3s; }
+.wn.tall .wn-box { width: auto; height: min(calc(100vh - 96px), 900px); aspect-ratio: 9 / 16; }
+.wn.show .wn-box { transform: none; }
+.wn video { width: 100%; height: 100%; display: block; object-fit: contain; background: #000; }
+.wn-close { position: absolute; top: 14px; right: 16px; width: 40px; height: 40px; border-radius: 50%; border: 0; cursor: pointer;
+  font-size: 26px; line-height: 1; color: #fff; background: rgba(255, 255, 255, .14); }
+.wn-close:hover { background: rgba(255, 255, 255, .24); }
