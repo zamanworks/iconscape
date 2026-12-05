@@ -12,9 +12,9 @@
   --ink-2: #5a5f68;
   --line: rgba(23, 25, 29, .12);
   --accent: #0d7f96;
+  --accent-text: #0a6f84;   /* the teal as text: 5.3:1 on --bg (the fill shade reads 4.3:1) */
   --accent-ink: #ffffff;
-  --gold: #b9832f;
-  --free: #2f7d4a;
+  --free: #2a7042;
   --shadow: 0 30px 60px -30px rgba(20, 28, 40, .4), 0 10px 20px -10px rgba(20, 28, 40, .16);
   --radius: 14px;
   color-scheme: light;
@@ -22,14 +22,14 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --bg: #1e2021; --bg-2: #282b2d; --card: #2d3032; --ink: #eff0f1; --ink-2: #a2a6aa;
-    --line: rgba(239, 240, 241, .1); --accent: #3fb6cf; --accent-ink: #0b1215; --gold: #e0ad5a; --free: #6cc58b;
+    --line: rgba(239, 240, 241, .1); --accent: #3fb6cf; --accent-text: #3fb6cf; --accent-ink: #0b1215; --free: #6cc58b;
     --shadow: 0 30px 60px -30px rgba(0, 0, 0, .8), 0 10px 20px -10px rgba(0, 0, 0, .5);
     color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
   --bg: #1e2021; --bg-2: #282b2d; --card: #2d3032; --ink: #eff0f1; --ink-2: #a2a6aa;
-  --line: rgba(239, 240, 241, .1); --accent: #3fb6cf; --accent-ink: #0b1215; --gold: #e0ad5a; --free: #6cc58b;
+  --line: rgba(239, 240, 241, .1); --accent: #3fb6cf; --accent-text: #3fb6cf; --accent-ink: #0b1215; --free: #6cc58b;
   color-scheme: dark;
 }
 
@@ -41,12 +41,13 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 img { max-width: 100%; display: block; }
-a { color: var(--accent); }
+a { color: var(--accent-text); }
 h1, h2, h3 { font-family: var(--rounded); letter-spacing: -.02em; margin: 0; }
 h1 { font-size: clamp(46px, 8vw, 92px); line-height: 1; font-weight: 800; letter-spacing: -.03em; }
 h2 { font-size: clamp(32px, 4.6vw, 52px); line-height: 1.06; font-weight: 800; letter-spacing: -.03em; }
 h3 { font-size: 19px; font-weight: 650; }
-p { margin: 0; }
+p { margin: 0; text-wrap: pretty; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* Nav */
 .nav {
@@ -100,7 +101,7 @@ main > section { padding-left: max(16px, calc((100vw - 1160px) / 2)); padding-ri
 /* Steps */
 .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; padding-top: 88px; }
 .steps > div { border-top: 1px solid var(--line); padding-top: 20px; }
-.steps b { display: inline-block; font-size: 13px; color: var(--accent); margin-bottom: 6px; letter-spacing: .08em; }
+.steps b { display: inline-block; font-size: 13px; color: var(--accent-text); margin-bottom: 6px; letter-spacing: .08em; }
 .steps p { color: var(--ink-2); margin-top: 6px; }
 
 /* Gallery: two rows of scenes gliding past in opposite directions, each playing its loop */
@@ -123,7 +124,7 @@ main > section { padding-left: max(16px, calc((100vw - 1160px) / 2)); padding-ri
 .slide-more:hover { transform: none; box-shadow: none; }
 .slide-more .slide-cap { opacity: 1; transform: none; background: none; color: var(--ink); text-align: center; padding-bottom: 18px; }
 
-.more-link { display: inline-flex; text-decoration: none; gap: 6px; margin-top: 14px; font-weight: 600; color: var(--accent); }
+.more-link { display: inline-flex; text-decoration: none; gap: 6px; margin-top: 14px; font-weight: 600; color: var(--accent-text); }
 .more-link span { transition: transform .2s ease; }
 .more-link:hover span { transform: translateX(3px); }
 

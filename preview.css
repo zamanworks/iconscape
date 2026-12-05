@@ -74,7 +74,7 @@
 .demo.locked .demo-bar { transform: translateY(-100%); opacity: 0; transition-delay: 0s; }
 .demo-icons { transition: opacity .6s ease .45s; }
 .demo.locked .demo-icons { opacity: 0; transition-delay: 0s; transition-duration: .3s; }
-.demo.locked .demo-hint { opacity: 0; animation: none; }
+.demo.locked .demo-hint { opacity: 0; animation: none; transition-delay: 0s; }   /* relocking hides it at once */
 .demo-hint:not(.gone) { transition-delay: 1.2s; }   /* after unlocking, once the icon has reached the menu bar */
 .demo.flying .demo-menu-btn img, .demo.flying .lk-avatar img { opacity: 0; }
 .demo-lock {
@@ -93,8 +93,11 @@
 .lk-avatar { display: grid; place-items: center; width: max(40px, 6.6cqw); aspect-ratio: 1; border-radius: 50%; background: rgba(255, 255, 255, .26); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); box-shadow: 0 2px 12px rgba(0, 0, 0, .14); transition: transform .3s ease; }
 .lk-avatar img { width: 68%; height: auto; border-radius: 22%; }
 .lk-user:hover .lk-avatar { transform: scale(1.05); }
+/* Name and hint sit on a dark frosted capsule: the island grows under the avatar, so bare white text lands on sand */
+.lk-tag { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: max(4px, .6cqw) max(12px, 1.8cqw) max(5px, .7cqw);
+  border-radius: 999px; background: rgba(0, 0, 0, .5); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); text-shadow: none; }
 .lk-user b { font-size: max(12px, 1.7cqw); font-weight: 600; }
-.lk-hint { font-size: max(10px, 1.3cqw); opacity: .82; }
+.lk-hint { font-size: max(11px, 1.3cqw); }
 .lk-ghost { position: absolute; left: 0; top: 0; z-index: 7; border-radius: 22%; pointer-events: none; will-change: transform; }
 @media (prefers-reduced-motion: reduce) {
   .demo, .demo-bar, .demo-icons, .demo-lock, .lk-time { transition: none; }
@@ -145,7 +148,7 @@
 /* ---------- How it works ---------- */
 .how { display: grid; grid-template-columns: repeat(3, 1fr); gap: 40px; padding-top: 72px; }
 .how-card { border-top: 1px solid var(--line); padding-top: 24px; }
-.how-card b { display: block; color: var(--accent); font-size: 16px; font-weight: 600; margin-bottom: 8px; }
+.how-card b { display: block; color: var(--accent-text); font-size: 16px; font-weight: 600; margin-bottom: 8px; }
 .how-card b::before { content: "Step "; }
 .how-card h3 { font-size: 21px; }
 .how-card p { color: var(--ink-2); margin-top: 8px; font-size: 17px; }
@@ -202,6 +205,7 @@
   .demo-menus span { display: none; }
 }
 @media (max-width: 640px) {
+  .label { font-size: 9px; }   /* the desktop-scaled 7px is unreadable on a phone */
   .how { grid-template-columns: 1fr; gap: 28px; }
   .bento { grid-template-columns: 1fr; grid-template-areas: "shape" "sun" "light" "priv" "disp" "lock" "alive"; }
   .t-sun, .t-disp { flex-direction: column; align-items: stretch; }
@@ -226,15 +230,15 @@
 .btn.soon { cursor: default; }
 .btn.soon:hover { transform: none; filter: none; }
 /* Last gallery slide: more scenes on the way */
-.more-art { position: relative; aspect-ratio: 720 / 468; display: grid; place-items: center; }
+.more-art { position: relative; aspect-ratio: 720 / 468; display: grid; place-items: center; overflow: hidden; background: var(--bg-2); }
 .more-art::before {
   content: ""; position: absolute; inset: 0;
-  background: radial-gradient(circle at 22% 30%, #f5ead6 0 18%, transparent 46%),
-              radial-gradient(circle at 78% 26%, #45cad3 0 14%, transparent 44%),
-              radial-gradient(circle at 30% 82%, #8fc25c 0 12%, transparent 42%),
-              radial-gradient(circle at 80% 80%, #f4a7c1 0 12%, transparent 42%), var(--bg-2);
+  /* Four real scenes, out of focus: more like these are coming */
+  background: url(img/thumbs/lagoon.jpg) 0 0 / 50% 50% no-repeat, url(img/thumbs/blossom.jpg) 100% 0 / 50% 50% no-repeat,
+              url(img/thumbs/dunes.jpg) 0 100% / 50% 50% no-repeat, url(img/thumbs/meadow.jpg) 100% 100% / 50% 50% no-repeat;
+  filter: blur(10px) saturate(1.1); transform: scale(1.12); opacity: .75;
 }
-@media (prefers-color-scheme: dark) { .more-art::before { filter: brightness(.42) saturate(.85); } }
+@media (prefers-color-scheme: dark) { .more-art::before { opacity: .45; } }
 .more-art > span {
   position: relative; width: 54px; height: 54px; border-radius: 50%; display: grid; place-items: center; color: var(--ink);
   background: color-mix(in srgb, var(--card) 75%, transparent); border: 1px solid var(--line);
@@ -247,8 +251,8 @@
 .tile:hover { transform: translateY(-3px); box-shadow: var(--shadow); }
 
 /* Pieces of each section rise in as they scroll into view (only when the script runs and motion is welcome) */
-.reveal .rv { transition: opacity .9s cubic-bezier(.16, 1, .3, 1), transform .9s cubic-bezier(.16, 1, .3, 1), filter .4s ease-out; transition-delay: calc(var(--i, 0) * 90ms); }
-.reveal .rv:not(.seen) { opacity: 0; transform: translateY(44px) scale(.97); filter: blur(6px); }
+.reveal .rv { transition: opacity .9s cubic-bezier(.16, 1, .3, 1), transform .9s cubic-bezier(.16, 1, .3, 1); transition-delay: calc(var(--i, 0) * 90ms); }
+.reveal .rv:not(.seen) { opacity: 0; transform: translateY(44px) scale(.97); }
 
 /* "landscaped." on its strip of meadow */
 .grassy { position: relative; display: inline-block; }
@@ -290,7 +294,7 @@
   padding: .55em .9em; border-radius: 12px; background: #fff; color: #1d1b18;
   font-size: clamp(10px, 1.05vw, 15px); font-weight: 600; box-shadow: 0 8px 24px -6px rgba(0, 0, 0, .35);
   transform: translate(calc(-100% - 10px), -50%) scale(.85); transform-origin: right center; opacity: 0;
-  transition: opacity .18s ease, transform .3s cubic-bezier(.3, 1.5, .5, 1);
+  transition: opacity .18s ease, transform .3s cubic-bezier(.16, 1, .3, 1);
 }
 .demo-peek::after {
   content: ""; position: absolute; top: 50%; right: -5px; width: 12px; height: 12px; background: inherit;
