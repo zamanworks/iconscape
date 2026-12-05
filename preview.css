@@ -22,7 +22,8 @@
 .demo-menus span { opacity: .85; }
 .demo-status { display: flex; align-items: center; gap: 12px; }
 .demo-menu-btn { border: 0; background: none; padding: 3px 5px; border-radius: 5px; cursor: pointer; display: flex; }
-.demo-menu-btn:hover, .demo-menu-btn[aria-expanded="true"] { background: rgba(0, 0, 0, .12); }
+.demo-menu-btn[aria-expanded="true"] { background: rgba(0, 0, 0, .12); }
+@media (hover: hover) and (pointer: fine) { .demo-menu-btn:hover { background: rgba(0, 0, 0, .12); } }
 .demo-menu-btn img { border-radius: 4px; }
 .demo-clock { font-variant-numeric: tabular-nums; }
 
@@ -40,15 +41,15 @@
 .dicon {
   position: absolute; width: calc(96 / 1470 * 100%); height: calc(100 / 956 * 100%); padding: 0; border: 0; background: none;
   display: flex; flex-direction: column; align-items: center; cursor: grab; touch-action: none;
-  transition: left .25s ease, top .25s ease; font: inherit; color: inherit;
+  font: inherit; color: inherit;
 }
-.dicon.dragging { transition: none; cursor: grabbing; z-index: 3; }
+.dicon.dragging { cursor: grabbing; z-index: 3; }
 .dicon.dragging .glyph { transform: scale(1.06); filter: drop-shadow(0 8px 10px rgba(0, 0, 0, .28)); }
 .dicon.sel .glyph { background-color: rgba(0, 0, 0, .28); border-radius: 6px; box-shadow: 0 0 0 3px rgba(0, 0, 0, .28); }
 .dicon.sel .label { background: #2f6fdb; border-radius: 4px; text-shadow: none; }
 .dicon:focus-visible { outline: none; }
 .dicon:focus-visible .glyph { outline: 2px solid #fff; outline-offset: 2px; border-radius: 8px; }
-.dicon.arriving { animation: arrive .5s ease both; }
+.dicon.arriving { animation: arrive .35s cubic-bezier(.23, 1, .32, 1) both; }
 @keyframes arrive { from { transform: scale(.6); opacity: 0; } }
 .glyph { width: 66%; aspect-ratio: 1; margin-top: 4%; background: center / contain no-repeat; transition: transform .15s; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .18)); }
 .label {
@@ -92,7 +93,7 @@
 .lk-user:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 .lk-avatar { display: grid; place-items: center; width: max(40px, 6.6cqw); aspect-ratio: 1; border-radius: 50%; background: rgba(255, 255, 255, .26); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); box-shadow: 0 2px 12px rgba(0, 0, 0, .14); transition: transform .3s ease; }
 .lk-avatar img { width: 68%; height: auto; border-radius: 22%; }
-.lk-user:hover .lk-avatar { transform: scale(1.05); }
+@media (hover: hover) and (pointer: fine) { .lk-user:hover .lk-avatar { transform: scale(1.05); } }
 /* Name and hint sit on a dark frosted capsule: the island grows under the avatar, so bare white text lands on sand */
 .lk-tag { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: max(4px, .6cqw) max(12px, 1.8cqw) max(5px, .7cqw);
   border-radius: 999px; background: rgba(0, 0, 0, .5); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); text-shadow: none; }
@@ -131,7 +132,7 @@
 .dp-label { color: #8a8378; font-size: 11.5px; font-weight: 600; padding: 9px 6px 3px; }
 .dp-scenes { display: grid; gap: 1px; padding-bottom: 6px; border-bottom: 1px solid rgba(0, 0, 0, .1); }
 .dp-scene { display: flex; align-items: center; gap: 9px; border: 0; background: none; font: inherit; color: inherit; padding: 5px 6px; border-radius: 6px; cursor: pointer; text-align: left; }
-.dp-scene:hover { background: rgba(0, 0, 0, .06); }
+@media (hover: hover) and (pointer: fine) { .dp-scene:hover { background: rgba(0, 0, 0, .06); } }
 .dp-scene.on { font-weight: 600; }
 .dp-scene.on::after { content: "✓"; margin-left: auto; color: #0d7f96; }
 .sw { width: 27px; height: 18px; border-radius: 4px; box-shadow: inset 0 0 0 .5px rgba(0, 0, 0, .2); flex: none; }
@@ -140,7 +141,7 @@
 .sw-metro { background: url(img/mini/metro.jpg?v=2) center / cover; }
 .sw-arcs { background: url(img/mini/arcs.jpg?v=2) center / cover; }
 .dp-item { display: block; width: 100%; text-align: left; border: 0; background: none; font: inherit; padding: 6px 6px; border-radius: 6px; cursor: pointer; color: inherit; }
-.dp-item:hover { background: #0d7f96; color: #fff; }
+@media (hover: hover) and (pointer: fine) { .dp-item:hover { background: #0d7f96; color: #fff; } }
 .dp-note { color: #8a8378; font-size: 11.5px; padding: 8px 6px 2px; border-top: 1px solid rgba(0, 0, 0, .1); margin-top: 6px; }
 .demo-caption { text-align: center; color: var(--ink-2); font-size: 15px; margin-top: 16px; }
 .demo-caption img { display: inline; vertical-align: -2px; border-radius: 3px; }
@@ -222,13 +223,15 @@
 }
 .swap-lead { width: 1.05em; margin-right: .5em; }
 .swap-trail { width: 0; margin-left: 0; opacity: 0; filter: blur(4px); transform: translateX(-8px); }
-.swap:hover .swap-lead, .swap:focus-visible .swap-lead { width: 0; margin-right: 0; opacity: 0; filter: blur(4px); transform: translateX(-8px); }
-.swap:hover .swap-trail, .swap:focus-visible .swap-trail { width: 1.05em; margin-left: .5em; opacity: 1; filter: blur(0); transform: none; }
+.swap:focus-visible .swap-lead { width: 0; margin-right: 0; opacity: 0; filter: blur(4px); transform: translateX(-8px); }
+@media (hover: hover) and (pointer: fine) { .swap:hover .swap-lead { width: 0; margin-right: 0; opacity: 0; filter: blur(4px); transform: translateX(-8px); } }
+.swap:focus-visible .swap-trail { width: 1.05em; margin-left: .5em; opacity: 1; filter: blur(0); transform: none; }
+@media (hover: hover) and (pointer: fine) { .swap:hover .swap-trail { width: 1.05em; margin-left: .5em; opacity: 1; filter: blur(0); transform: none; } }
 @media (prefers-reduced-motion: reduce) { .swap-lead, .swap-trail { transition: none; } }
 
 /* Downloads closed until launch */
 .btn.soon { cursor: default; }
-.btn.soon:hover { transform: none; filter: none; }
+@media (hover: hover) and (pointer: fine) { .btn.soon:hover { transform: none; filter: none; } }
 /* Last gallery slide: more scenes on the way */
 .more-art { position: relative; aspect-ratio: 720 / 468; display: grid; place-items: center; overflow: hidden; background: var(--bg-2); }
 .more-art::before {
@@ -248,10 +251,10 @@
 
 /* Feature tiles and step cards lift on hover */
 .tile { transition: transform .25s ease, box-shadow .25s ease; }
-.tile:hover { transform: translateY(-3px); box-shadow: var(--shadow); }
+@media (hover: hover) and (pointer: fine) { .tile:hover { transform: translateY(-3px); box-shadow: var(--shadow); } }
 
 /* Pieces of each section rise in as they scroll into view (only when the script runs and motion is welcome) */
-.reveal .rv { transition: opacity .9s cubic-bezier(.16, 1, .3, 1), transform .9s cubic-bezier(.16, 1, .3, 1); transition-delay: calc(var(--i, 0) * 90ms); }
+.reveal .rv { transition: opacity .9s cubic-bezier(.16, 1, .3, 1), transform .9s cubic-bezier(.16, 1, .3, 1); transition-delay: calc(var(--i, 0) * 60ms); }
 .reveal .rv:not(.seen) { opacity: 0; transform: translateY(44px) scale(.97); }
 
 /* "landscaped." on its strip of meadow */
@@ -267,18 +270,17 @@
 /* Opening: the bar slides down, the headline rises, the meadow grows in, then the rest follows */
 @media (prefers-reduced-motion: no-preference) {
   @keyframes rise { from { opacity: 0; transform: translateY(26px); filter: blur(8px); } }
-  @keyframes drop { from { opacity: 0; transform: translateY(-100%); } }
   @keyframes sprout { from { transform: scaleY(0); } 70% { transform: scaleY(1.08); } }
   @keyframes spread { from { transform: scaleX(0); opacity: 0; } }
-  @keyframes pop { from { transform: scale(0); } 70% { transform: scale(1.25); } }
-  .nav { animation: drop .7s cubic-bezier(.16, 1, .3, 1) both; }
+  @keyframes pop { from { transform: scale(.4); opacity: 0; } 70% { transform: scale(1.25); } }
   .hero2 h1 .l1, .hero2 .word, .hero2 .lede, .hero2 .cta, .hero2 .fine, .demo-wrap { animation: rise 1s cubic-bezier(.16, 1, .3, 1) both; }
   .hero2 h1 .l1 { display: inline-block; animation-delay: .1s; }
   .hero2 .word { animation-delay: .22s; }
   .hero2 .lede { animation-delay: .55s; }
   .hero2 .cta { animation-delay: .68s; }
   .hero2 .fine { animation-delay: .8s; }
-  .demo-wrap { animation-delay: .95s; animation-duration: 1.2s; }
+  .demo-wrap { animation-name: rise-plain; animation-delay: .5s; animation-duration: .9s; }   /* no blur on the big canvas: it's costly and the scene should read at once */
+  @keyframes rise-plain { from { opacity: 0; transform: translateY(26px); } }
   .grass .ground { animation: spread .6s cubic-bezier(.16, 1, .3, 1) .2s both; }
   .grass .tuft { animation: sprout .7s cubic-bezier(.3, 1.4, .6, 1) var(--d) both; }
   .grass .bloom { animation: pop .45s cubic-bezier(.3, 1.6, .6, 1) var(--d) both; }
@@ -326,14 +328,14 @@
   position: relative; flex: none; width: 75cqh; height: 75cqh; padding: 0; border: 0; background: none; cursor: pointer;
   display: flex; align-items: center; justify-content: center; border-radius: 22%; transition: transform .18s ease;
 }
-.dk:hover { transform: translateY(-8%) scale(1.08); }
+@media (hover: hover) and (pointer: fine) { .dk:hover { transform: translateY(-8%) scale(1.08); } }
 .dk:active { filter: brightness(.85); }
 .dk img { width: 100%; height: 100%; border-radius: 22%; display: block; }
 /* Finder and Discord at the same size as the app icon, whose artwork sits inside the standard Mac icon margin. */
 .dk-tile { width: 80.5%; height: 80.5%; border-radius: 22.5%; background: #5865f2; display: flex; align-items: center; justify-content: center; }
 .dk-discord svg { width: 62%; height: auto; }
 .dk-trash, .dk-finder { cursor: default; }
-.dk-trash:hover { transform: none; }
+@media (hover: hover) and (pointer: fine) { .dk-trash:hover { transform: none; } }
 .dk-finder svg { width: 80.5%; height: 80.5%; }
 .dk-trash svg { width: 100%; height: 100%; transition: transform .18s ease; }
 /* Icons dropped on the Trash: it fills up, and a click puts them back. */
@@ -343,7 +345,7 @@
 .dk-trash.hot svg { transform: scale(1.18); }
 .dicon.trashing { z-index: 5; }
 .dicon.trashing .glyph { transform: scale(.7); opacity: .85; }
-.dicon.binned { transition: left .35s ease-in, top .35s ease-in, transform .35s ease-in, opacity .3s ease-in .05s; transform: scale(.15); opacity: 0; pointer-events: none; z-index: 5; }
+.dicon.binned { transition: transform .3s cubic-bezier(.23, 1, .32, 1), opacity .25s ease-out .05s; transform: scale(.15); opacity: 0; pointer-events: none; z-index: 5; }
 .dk-sep { flex: none; width: 1px; height: 70cqh; background: rgba(255, 255, 255, .55); }
 .dk[data-name]:not(.dk-trash)::after, .dk-trash.full::after {
   content: attr(data-name); position: absolute; bottom: 118%; left: 50%; transform: translateX(-50%);
@@ -351,6 +353,13 @@
   background: rgba(255, 255, 255, .82); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
   box-shadow: 0 2px 8px rgba(0, 0, 0, .15); opacity: 0; pointer-events: none; transition: opacity .15s;
 }
-.dk:hover::after, .dk:focus-visible::after { opacity: 1; }
+.dk:focus-visible::after { opacity: 1; }
+@media (hover: hover) and (pointer: fine) { .dk:hover::after { opacity: 1; } }
 .dk:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .demo-dock, .dk { transition: none; } }
+
+/* Press feedback inside the demo, for taps as well as clicks */
+.demo-menu-btn:active { background: rgba(0, 0, 0, .12); }
+.dp-scene:active { background: rgba(0, 0, 0, .06); }
+.dp-item:active { background: #0d7f96; color: #fff; }
+.lk-user:active .lk-avatar { transform: scale(.95); transition-duration: .1s; }

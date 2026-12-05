@@ -729,6 +729,31 @@
   const overDock = (x, y) => x + IW > DOCK.x && x < DOCK.x + DOCK.w && y + IH > DOCK.y;
   const underDock = (c, r) => overDock(OX + c * GX, OY + r * GY);
   const placeEl = (ic, x, y) => { ic.el.style.left = (x / VW * 100) + "%"; ic.el.style.top = (y / VH * 100) + "%"; };
+  // Icons glide on a critically damped spring (Apple's move spring: damping 1, response 0.4 s). A glide starts from
+  // where the icon is on screen and at the speed it was let go, and a grab mid-glide picks it up right there.
+  // The spring drives the translate property, so left/top only change once per move.
+  const SK = (2 * Math.PI / 0.4) ** 2, SC = 4 * Math.PI / 0.4, gliding = new Set();
+  let glideRaf = 0, glideLast = 0;
+  const shown = ic => [parseFloat(ic.el.style.left) / 100 * VW + ic.gx, parseFloat(ic.el.style.top) / 100 * VH + ic.gy];
+  const offset = ic => { ic.el.style.translate = ic.gx || ic.gy ? `${ic.gx / IW * 100}% ${ic.gy / IH * 100}%` : ""; };
+  function glideTo(ic, x, y, v = [0, 0]) {
+    const [cx, cy] = shown(ic);
+    placeEl(ic, x, y);
+    if (!v || reduceMotion) { ic.gx = ic.gy = 0; gliding.delete(ic); offset(ic); return; }   // keyboard moves land at once
+    ic.gx = cx - x; ic.gy = cy - y; [ic.vx, ic.vy] = v;
+    offset(ic); gliding.add(ic);
+    if (!glideRaf) { glideLast = performance.now(); glideRaf = requestAnimationFrame(glideStep); }
+  }
+  function glideStep(now) {
+    const h = Math.min(0.05, (now - glideLast) / 1000) / 4; glideLast = now;
+    for (const ic of gliding) {
+      for (let i = 0; i < 4; i++) { ic.vx += (-SK * ic.gx - SC * ic.vx) * h; ic.gx += ic.vx * h; ic.vy += (-SK * ic.gy - SC * ic.vy) * h; ic.gy += ic.vy * h; }
+      if (Math.hypot(ic.gx, ic.gy) < 0.2 && Math.hypot(ic.vx, ic.vy) < 3) { ic.gx = ic.gy = 0; gliding.delete(ic); }
+      offset(ic);
+    }
+    glideRaf = gliding.size ? requestAnimationFrame(glideStep) : 0;
+  }
+  const holdStill = ic => { const p = shown(ic); ic.gx = ic.gy = 0; gliding.delete(ic); offset(ic); placeEl(ic, ...p); return p; };
   const selected = () => icons.filter(ic => ic.sel);
   function select(list) { for (const ic of icons) { ic.sel = list.includes(ic); ic.el.classList.toggle("sel", ic.sel); ic.el.setAttribute("aria-pressed", ic.sel); } }
   function makeIcon(name, kind, col, row) {
@@ -737,7 +762,7 @@
     el.innerHTML = `<span class="glyph g-${kind}"></span><span class="label">${name}</span>`;
     el.setAttribute("aria-label", `${name}. Drag, or use the arrow keys, to move it. Shift-click to select several.`);
     if (underDock(col, row)) [col, row] = nearestFree(col, row, new Set(icons.map(x => x.col + "," + x.row))) || [col, row];
-    const ic = { el, col, row, name, sel: false };
+    const ic = { el, col, row, name, sel: false, gx: 0, gy: 0, vx: 0, vy: 0 };
     placeEl(ic, OX + col * GX, OY + row * GY);
     iconLayer.appendChild(el);
     bindIcon(ic);
@@ -754,7 +779,7 @@
   }
 
   /// Moves several icons at once (wanted slots in order of priority), then plays the move.
-  function moveIcons(wants) {
+  function moveIcons(wants, v) {
     const moving = new Set(wants.map(w => w[0]));
     const blocked = new Set(icons.filter(ic => !moving.has(ic)).map(ic => ic.col + "," + ic.row));
     const keptR = icons.filter(ic => !moving.has(ic)).map(rect), leftR = [], arrivedR = [];
@@ -763,7 +788,7 @@
       blocked.add(fc + "," + fr);
       if (fc !== ic.col || fr !== ic.row) { leftR.push(rect(ic)); ic.col = fc; ic.row = fr; arrivedR.push(rect(ic)); }
       else keptR.push(rect(ic));
-      placeEl(ic, OX + ic.col * GX, OY + ic.row * GY);
+      glideTo(ic, OX + ic.col * GX, OY + ic.row * GY, v);
     }
     if (arrivedR.length) { startMorph(keptR, leftR, arrivedR); hideHint(); if (++moves === 1) setTimeout(showMenuHint, 1400); }
   }
@@ -773,11 +798,11 @@
   const overTrash = (cx, cy) => { const r = trashEl.getBoundingClientRect(), m = r.width * 0.25; return cx > r.left - m && cx < r.right + m && cy > r.top - m && cy < r.bottom + m; };
   const trashAt = () => { const t = trashEl.getBoundingClientRect(), b = stage.getBoundingClientRect();
     return [(t.left + t.width / 2 - b.left) / b.width * VW - IW / 2, (t.top + t.height / 2 - b.top) / b.height * VH - IH * 0.4]; };
-  function trashIcons(group) {
+  function trashIcons(group, v) {
     const [tx, ty] = trashAt();
     for (const ic of group) {
       ic.sel = false; ic.el.classList.remove("sel", "trashing"); ic.el.classList.add("binned"); ic.el.tabIndex = -1;
-      placeEl(ic, tx, ty); trashed.push(ic);
+      glideTo(ic, tx, ty, v); trashed.push(ic);
     }
     icons = icons.filter(ic => !group.includes(ic));
     startMorph(icons.map(rect), group.map(rect), []);
@@ -789,7 +814,7 @@
     for (const ic of back) {
       const [c, r] = nearestFree(ic.col, ic.row, blocked) || [ic.col, ic.row];
       blocked.add(c + "," + r); ic.col = c; ic.row = r; arrivedR.push(rect(ic));
-      ic.el.classList.remove("binned"); ic.el.tabIndex = 0; placeEl(ic, OX + c * GX, OY + r * GY);
+      ic.el.classList.remove("binned"); ic.el.tabIndex = 0; glideTo(ic, OX + c * GX, OY + r * GY);
       ic.el.classList.add("arriving"); ic.el.addEventListener("animationend", () => ic.el.classList.remove("arriving"), { once: true });
       icons.push(ic);
     }
@@ -1341,13 +1366,14 @@
       const group = selected();
       ic.el.setPointerCapture(e.pointerId);
       const b = stage.getBoundingClientRect(), [sx, sy] = toPts(e, b);
-      const origin = group.map(g => [g, OX + g.col * GX, OY + g.row * GY]);
+      const origin = group.map(g => [g, ...holdStill(g)]), trail = [];
       let moved = false;
       group.forEach(g => g.el.classList.add("dragging"));
       let binning = false;
       const mv = ev => {
         const [x, y] = toPts(ev, b), dx = x - sx, dy = y - sy;
         if (Math.abs(dx) + Math.abs(dy) > 4) moved = true;
+        trail.push([ev.timeStamp, x, y]); while (trail.length > 2 && ev.timeStamp - trail[0][0] > 100) trail.shift();
         binning = moved && overTrash(ev.clientX, ev.clientY);
         trashEl.classList.toggle("hot", binning);
         for (const [g, ox, oy] of origin) {
@@ -1362,13 +1388,18 @@
         ic.el.removeEventListener("pointermove", mv); ic.el.removeEventListener("pointerup", up); ic.el.removeEventListener("pointercancel", up);
         group.forEach(g => g.el.classList.remove("dragging"));
         trashEl.classList.remove("hot");
-        if (binning && ev.type === "pointerup") { trashIcons(group); return; }
+        // Release speed over the last 0.1 s (none if the pointer had come to rest), handed to the spring
+        const a = trail[0], z = trail[trail.length - 1], dt = a && (z[0] - a[0]) / 1000;
+        let vel = [0, 0];
+        if (dt > 0.008 && ev.timeStamp - z[0] < 60) { vel = [(z[1] - a[1]) / dt, (z[2] - a[2]) / dt]; const k = Math.min(1, 4000 / Math.hypot(...vel)); vel = vel.map(u => u * k); }
+        if (binning && ev.type === "pointerup") { trashIcons(group, vel); return; }
         group.forEach(g => g.el.classList.remove("trashing"));
         const [x, y] = toPts(ev, b), dx = x - sx, dy = y - sy;
-        if (!moved) { for (const [g, ox, oy] of origin) placeEl(g, ox, oy); if (group.length > 1) select([ic]); return; }
+        // A cancelled drag (the browser took the gesture, a call came in) puts the icons back where they were
+        if (!moved || ev.type === "pointercancel") { for (const [g] of origin) glideTo(g, OX + g.col * GX, OY + g.row * GY); if (!moved && group.length > 1) select([ic]); return; }
         const wants = origin.map(([g, ox, oy]) => [g, Math.max(0, Math.min(maxCol, Math.round((ox + dx - OX) / GX))), Math.max(0, Math.min(maxRow, Math.round((oy + dy - OY) / GY)))]);
         wants.sort((p, q) => (p[0] === ic ? -1 : q[0] === ic ? 1 : 0));   // the icon under the pointer gets its spot first
-        moveIcons(wants);
+        moveIcons(wants, vel);
       };
       ic.el.addEventListener("pointermove", mv); ic.el.addEventListener("pointerup", up); ic.el.addEventListener("pointercancel", up);
     });
@@ -1381,7 +1412,7 @@
       if (group.some(g => g.col + d[0] < 0 || g.col + d[0] > maxCol || g.row + d[1] < 0 || g.row + d[1] > maxRow || underDock(g.col + d[0], g.row + d[1]))) return;
       // Move the leading icons first, so a row of selected icons slides along instead of swapping.
       group.sort((p, q) => (q.col - p.col) * d[0] + (q.row - p.row) * d[1]);
-      moveIcons(group.map(g => [g, g.col + d[0], g.row + d[1]]));
+      moveIcons(group.map(g => [g, g.col + d[0], g.row + d[1]]), null);
     });
   }
   const marquee = document.createElement("div"); marquee.className = "demo-marquee"; marquee.hidden = true; stage.appendChild(marquee);
@@ -1521,25 +1552,34 @@
     wake();
   }
   // Clicking the lock screen centres the demo as it opens, as scrolling onto it does.
-  lockEl.addEventListener("click", () => { if (locked && !reduceMotion) holdOnDemo(); unlock(); });
+  lockEl.addEventListener("click", () => { if (locked && !reduceMotion && !touch) holdOnDemo(); unlock(); });
   root.querySelector("[data-act=lock]").addEventListener("click", lock);
-  // While it holds, wheel, touch and key scrolling are soaked up. The listeners are in place (not passive) from
-  // the start, because a scroll gesture already under way can only be stopped if they were there when it began.
-  let holding = false, lastY = scrollY;
+  // While it holds, the tail of the scroll that got here (trackpad momentum, a held-down key) is soaked up, but a new
+  // push on the wheel or a fresh key press hands the page straight back. The wheel listener is in place (not passive)
+  // from the start, because a gesture already under way can only be stopped if it was there when it began.
+  // Phones never hold: their scrolling stays the reader's.
+  const touch = matchMedia("(pointer: coarse)").matches;
+  let holding = false, lastY = scrollY, lastPush = Infinity;
   const hush = { passive: false }, scrollKeys = new Set(["ArrowDown", "ArrowUp", "PageDown", "PageUp", " ", "Home", "End"]);
-  const soak = e => { if (holding && e.cancelable) e.preventDefault(); };
-  const soakKeys = e => { if (holding && scrollKeys.has(e.key)) e.preventDefault(); };
+  const soak = e => {
+    if (!holding) return;
+    const d = Math.abs(e.deltaY);
+    if (d > lastPush * 2 + 8) { stopHolding(); return; }
+    lastPush = d; if (e.cancelable) e.preventDefault();
+  };
+  const soakKeys = e => { if (holding && scrollKeys.has(e.key)) { if (e.repeat) e.preventDefault(); else stopHolding(); } };
   function stopHolding() {
     holding = false;
-    removeEventListener("wheel", soak, hush); removeEventListener("touchmove", soak, hush); removeEventListener("keydown", soakKeys);
+    removeEventListener("wheel", soak, hush); removeEventListener("keydown", soakKeys);
   }
   function holdOnDemo() {
     const wrap = root.parentElement, cs = getComputedStyle(wrap), nav = document.querySelector(".nav");
     const w = wrap.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), h = w * VH / VW;
     const navH = nav ? nav.offsetHeight : 0, want = navH + Math.max(12, (innerHeight - navH - h) / 2);
-    const from = scrollY, to = from + root.getBoundingClientRect().top - want, t0 = performance.now();
-    holding = true;
+    const from = scrollY, to = from + wrap.getBoundingClientRect().top + parseFloat(cs.paddingTop) - want, t0 = performance.now();
+    holding = true; lastPush = Infinity;
     const step = now => {
+      if (!holding) return;
       const p = Math.min(1, (now - t0) / 750), e = 1 - Math.pow(1 - p, 3);
       scrollTo({ top: from + (to - from) * e, behavior: "instant" });
       if (p < 1) requestAnimationFrame(step);
@@ -1550,12 +1590,12 @@
   const onScroll = () => {
     const down = scrollY > lastY; lastY = scrollY;
     if (!locked || lockedByHand || !down || root.getBoundingClientRect().top > innerHeight * 0.6) return;
-    if (!reduceMotion && !("resume" in document.documentElement.dataset)) holdOnDemo();   // not while the page glides past it (a section link, a refresh)
+    if (!reduceMotion && !touch && !("resume" in document.documentElement.dataset)) holdOnDemo();   // not while the page glides past it (a section link, a refresh)
     unlock();
   };
   if (locked) {
     addEventListener("scroll", onScroll, { passive: true });
-    if (!reduceMotion) { addEventListener("wheel", soak, hush); addEventListener("touchmove", soak, hush); addEventListener("keydown", soakKeys); }
+    if (!reduceMotion && !touch) { addEventListener("wheel", soak, hush); addEventListener("keydown", soakKeys); }
   }
 
   // ---------- Start ----------
