@@ -1510,6 +1510,17 @@
   tick(); setInterval(tick, 20000);
 
   // ---------- Lock screen ----------
+  // Like the app with "Grow islands after unlocking" on, locking clears the islands from the scene, and they grow back
+  // in around the icons once it unlocks.
+  let islandsAway = false;   // cleared by relocking (the page opens on the lock screen with its islands, for the first look)
+  function clearIslands() {
+    islandsAway = true; morph = null; cur = field([]); settlePuffs(cur); retireLife(cur); settleLife(cur); redrawAll = true;
+    // The lock screen is a still, so nothing fades there: whatever stood on the islands goes with them at once.
+    for (const c of cellsFor[sceneId] || []) if (!propKind(c, sampleV(cur, c.x, c.y))) { c.alpha = 0; c.shown = null; }
+    for (const w of paths) if (!w.target) w.alpha = 0;
+    for (const c of cars) if (!c.target) c.alpha = 0;
+    for (const c of campfires) if (sampleV(cur, c.x, c.y) <= 90) c.alpha = 0;
+  }
   // The demo opens on the Mac's lock screen. Iconscape can set a still snapshot of the scene as the wallpaper,
   // so the lock screen shows the scene, frozen and without icons, at the same time of day. Unlocking grows the
   // window to full size, brings back the icons and the menu bar, wakes the scene, and the app's icon settles
@@ -1528,6 +1539,7 @@
     removeEventListener("scroll", onScroll);
     if (!holding) setTimeout(stopHolding, 0);
     root.classList.remove("locked");
+    setTimeout(() => { if (!locked && islandsAway) { islandsAway = false; startMorph([], [], icons.map(rect)); } }, reduceMotion ? 0 : 700);   // once the window has mostly grown
     if (reduceMotion) return;
     // The icon flies from the lock screen into the menu bar while the window grows, following both live.
     const ghost = lkIcon.cloneNode(); ghost.className = "lk-ghost"; root.appendChild(ghost);
@@ -1549,6 +1561,7 @@
     locked = true; lockedByHand = true;
     iconLayer.inert = true; lockEl.inert = false;
     root.classList.add("locked");
+    clearIslands();
     wake();
   }
   // Clicking the lock screen centres the demo as it opens, as scrolling onto it does.
