@@ -55,7 +55,7 @@ const SCENES = [
 
 const darkMode = matchMedia("(prefers-color-scheme: dark)");
 const stillMotion = matchMedia("(prefers-reduced-motion: reduce)");
-const MEDIA = "?v=4";   // bump when the stills and loops are re-rendered, so browsers don't keep the old ones
+const MEDIA = "?v=5";   // bump when the stills and loops are re-rendered, so browsers don't keep the old ones
 const thumbSrc = id => `${IMG}thumbs/${id}${darkMode.matches ? "-night" : ""}.jpg${MEDIA}`;
 const fullSrc = id => `${IMG}${id}${darkMode.matches ? "-night" : ""}.jpg${MEDIA}`;
 const loopSrc = (id, hd) => `${IMG}loops${hd ? "-hd" : ""}/${id}${darkMode.matches ? "-night" : ""}.mp4${MEDIA}`;
