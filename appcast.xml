@@ -5,6 +5,15 @@
     <link>https://iconscape.app/appcast.xml</link>
     <language>en</language>
     <item>
+      <title>Iconscape 2.1.0</title>
+      <pubDate>Sun, 06 Dec 2026 23:37:04 GMT</pubDate>
+      <sparkle:version>35</sparkle:version>
+      <sparkle:shortVersionString>2.1.0</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+      <description><![CDATA[<p>Iconscape 2.1 brings two new scenes. Dog Park sets your icons on picnic blankets in a sunny park, where dogs play fetch, nap by their owners and swim in the pond, and everyone settles in under the lamps at night. Fireside is a cozy cabin living room at Christmas, in pixel art: your icons become ornaments, stockings, frosted windowpanes and a cushion, while the fire crackles and snow falls outside. Its advent calendar adds something new every day from December 1 to 24, Santa flies past on Christmas Eve, and the presents are opened on Christmas morning. Turn the calendar off to keep the Christmas room all year. Both are included with Every Scene. Also new: pick your own two colors for the Minimal wallpapers. Settings and the Welcome Guide have a cleaner look, and the menu-bar panel works from the keyboard. Plus fixes for the lock screen, Mission Control, full-screen apps, Stage Manager and scene switching.</p>]]></description>
+      <enclosure url="https://github.com/zamanworks/iconscape/releases/download/v2.1.0/Iconscape-2.1.0.dmg" type="application/octet-stream" sparkle:edSignature="OCUXFPAJV861o2vULrVg4cpte7CCl6ysFd+h8XN2lk5e4Yij9sttR32+qBZF6CBOPjGBCAW8V2et0rwJjOklBQ==" length="12711183" />
+    </item>
+    <item>
       <title>Iconscape 2.0.0</title>
       <pubDate>Sun, 29 Nov 2026 20:20:58 GMT</pubDate>
       <sparkle:version>34</sparkle:version>

@@ -6,7 +6,9 @@ const CHECKOUT = { // scene id → Polar checkout link
   blossom: "https://buy.polar.sh/polar_cl_X9YNV8jDPD0aDZSGpDffukmL8lnqdOMVGGb0O3GPzv2",
   cinder: "https://buy.polar.sh/polar_cl_WRuX9arBlFzec3n6aDtq3iow7qc0uqIllonFg2Eg3RB",
   claycourt: "https://buy.polar.sh/polar_cl_guH7deGJ5nQbgme70EFkAg8TksIwmHX6eee9v2fQ3VG",
+  dogpark: "https://buy.polar.sh/polar_cl_russwSQPn3HfwFyUgTotiEYZjBPFs1QgPnoZ7477OTI",
   dunes: "https://buy.polar.sh/polar_cl_AQMtkJx1AmiV7sMcrnqPxChiCbEnQ6TZ2JUSl3VLsjG",
+  fireside: "https://buy.polar.sh/polar_cl_If3xeKVZa8MjcxazgtQ8lCDfj82p7oNbwV8NK1iMRJv",
   forest: "https://buy.polar.sh/polar_cl_AiBygulVdqVBxDEj3Y9dVw7IbGzm3peOwxuk43l1CXi",
   frost: "https://buy.polar.sh/polar_cl_41rHDqINLsf20AVK04IcpTjVwL0S9lKqWYbqf3e1EKv",
   hardcourt: "https://buy.polar.sh/polar_cl_LiOSQM4n5hCFYCQa0zodQpUhJEowPBA7aOgNF0WVaTG",
@@ -40,6 +42,8 @@ const SCENES = [
   ["frost", "Frostland", "Ice floes below a snowy village", false],
   ["cinder", "Cinder", "Basalt plateaus in a sea of lava", false],
   ["topo", "Topograph", "Your icons as hilltops on a contour map", false],
+  ["dogpark", "Dog Park", "Dogs at play on a sunny park lawn", false],
+  ["fireside", "Fireside", "A cozy cabin living room at Christmas, with an advent calendar for every day of December", false],
   ["map", "Map", "An inked map of your home region, or your own neighborhood street by street", false],
   ["wallpaper", "Your Wallpaper", "Your own live macOS wallpaper with your icons set into it, in seven styles", false],
   ["curves", "Flowing Curves", "Layered contour bands that bend around your icons", false],
@@ -51,7 +55,7 @@ const SCENES = [
 
 const darkMode = matchMedia("(prefers-color-scheme: dark)");
 const stillMotion = matchMedia("(prefers-reduced-motion: reduce)");
-const MEDIA = "?v=3";   // bump when the stills and loops are re-rendered, so browsers don't keep the old ones
+const MEDIA = "?v=4";   // bump when the stills and loops are re-rendered, so browsers don't keep the old ones
 const thumbSrc = id => `${IMG}thumbs/${id}${darkMode.matches ? "-night" : ""}.jpg${MEDIA}`;
 const fullSrc = id => `${IMG}${id}${darkMode.matches ? "-night" : ""}.jpg${MEDIA}`;
 const loopSrc = (id, hd) => `${IMG}loops${hd ? "-hd" : ""}/${id}${darkMode.matches ? "-night" : ""}.mp4${MEDIA}`;
