@@ -11,8 +11,8 @@
 <meta property="og:title" content="Iconscape · A living wallpaper for your Mac">
 <meta property="og:description" content="Iconscape is a living wallpaper for your Mac that grows a landscape around your desktop icons. Move a file and the scenery reshapes itself.">
 <meta property="og:url" content="https://iconscape.app/">
-<meta property="og:image" content="https://iconscape.app/img/share.jpg?v=2.1.0">
-<meta property="og:image:secure_url" content="https://iconscape.app/img/share.jpg?v=2.1.0">
+<meta property="og:image" content="https://iconscape.app/img/share.jpg?v=2.2.0">
+<meta property="og:image:secure_url" content="https://iconscape.app/img/share.jpg?v=2.2.0">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="2400">
 <meta property="og:image:height" content="1260">
@@ -20,7 +20,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Iconscape · A living wallpaper for your Mac">
 <meta name="twitter:description" content="Iconscape is a living wallpaper for your Mac that grows a landscape around your desktop icons. Move a file and the scenery reshapes itself.">
-<meta name="twitter:image" content="https://iconscape.app/img/share.jpg?v=2.1.0">
+<meta name="twitter:image" content="https://iconscape.app/img/share.jpg?v=2.2.0">
 <meta name="twitter:image:alt" content="Iconscape: your desktop, landscaped. A Mac showing the Lagoon scene, a sandy island grown around the desktop icons.">
 <meta name="description" content="Iconscape is a living wallpaper for your Mac that grows a landscape around your desktop icons. Move a file and the scenery reshapes itself.">
 <meta name="theme-color" content="#f4f5f7" media="(prefers-color-scheme: light)">
@@ -29,7 +29,7 @@
 <link rel="icon" type="image/png" sizes="96x96" href="/img/favicon-96.png">
 <link rel="icon" type="image/png" sizes="192x192" href="/img/favicon-192.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=2.1.0"><link rel="stylesheet" href="preview.css?v=2.1.0">
+<link rel="stylesheet" href="style.css?v=2.2.0"><link rel="stylesheet" href="preview.css?v=2.2.0">
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"WebSite","name":"Iconscape","alternateName":"Iconscape for Mac","url":"https://iconscape.app/"}
 </script>
@@ -202,7 +202,7 @@
   <section id="download" class="block download">
     <img src="img/icon.png" alt="" width="96" height="96">
     <h2>Download Iconscape</h2>
-    <p>Version 2.1.0 · macOS 14 Sonoma or later · Apple Silicon and Intel · 9 MB</p>
+    <p>Version 2.2.0 · macOS 14 Sonoma or later · Apple Silicon and Intel · 13 MB</p>
     <a class="btn swap" data-link="download" href="#download"><span class="swap-lead" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg></span><span>Download for Mac</span><span class="swap-trail" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></span></a>
     <div class="first-open">
       <h3>Installing</h3>
@@ -237,7 +237,7 @@
 </main>
 
 <div class="wn" id="wn" hidden role="dialog" aria-modal="true" aria-label="Iconscape demo video">
-  <div class="wn-box"><video controls playsinline preload="none" poster="img/demo.jpg?v=2.1.0"></video></div>
+  <div class="wn-box"><video controls playsinline preload="none" poster="img/demo.jpg?v=2.2.0"></video></div>
   <button class="wn-close" type="button" aria-label="Close">&#215;</button>
 </div>
 <script>
@@ -245,7 +245,7 @@
 (() => {
   const wn = document.getElementById("wn"), v = wn.querySelector("video"), open = document.getElementById("wn-open");
   function show() {
-    v.src = "img/demo.mp4?v=2.1.0";
+    v.src = "img/demo.mp4?v=2.2.0";
     wn.hidden = false; requestAnimationFrame(() => wn.classList.add("show"));
     v.play().catch(() => {});
     wn.querySelector(".wn-close").focus();
@@ -288,7 +288,7 @@
   <button class="lb-next" aria-label="Next scene">›</button>
 </div>
 
-<script src="scenes.js?v=2.1.0.1"></script>
+<script src="scenes.js?v=2.2.0"></script>
 <script>
 // ---- Fill these in when the links exist ----
 const LINKS = {
@@ -557,6 +557,6 @@ darkMode.addEventListener("change", () => {
   }
 })();
 </script>
-<script src="demo.js?v=2.1.0"></script>
+<script src="demo.js?v=2.2.0"></script>
 </body>
 </html>
