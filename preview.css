@@ -363,3 +363,15 @@
 .dp-scene:active { background: rgba(0, 0, 0, .06); }
 .dp-item:active { background: #0d7f96; color: #fff; }
 .lk-user:active .lk-avatar { transform: scale(.95); transition-duration: .1s; }
+
+/* The footer: the name standing in the sea at sunset (footer.js), turning to night as the page ends. */
+.horizon { position: relative; margin-top: 110px; height: clamp(440px, 56vw, 820px); overflow: hidden; background: #3a5fa0; }
+.horizon canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.hz-links {
+  position: absolute; inset: 0 0 auto 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 28px;
+  padding: clamp(20px, 3.2vw, 40px) 20px 0; font-size: 15px; font-weight: 600;
+}
+.hz-links a { color: rgba(255, 255, 255, .88); text-decoration: none; text-shadow: 0 1px 8px rgba(10, 20, 50, .45); padding: 4px 2px; }
+@media (hover: hover) and (pointer: fine) { .hz-links a:hover { color: #fff; } }
+.horizon + .foot { margin-top: 0; border-top: 0; }
+@media (max-width: 600px) { .hz-links { gap: 6px 18px; font-size: 14px; } }
