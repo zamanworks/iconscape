@@ -5,6 +5,15 @@
     <link>https://iconscape.app/appcast.xml</link>
     <language>en</language>
     <item>
+      <title>Iconscape 2.3.0</title>
+      <pubDate>Sun, 13 Dec 2026 18:10:06 GMT</pubDate>
+      <sparkle:version>37</sparkle:version>
+      <sparkle:shortVersionString>2.3.0</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+      <description><![CDATA[<p>Five new Minimal styles: Diagonal Strips, Neon Strips, Paper Waves, Neon Waves, and Contours. Plus a Sky palette for Arcs, smoother icon moves at your display&#x27;s refresh rate, and an option to make room for desktop widgets.</p>]]></description>
+      <enclosure url="https://github.com/zamanworks/iconscape/releases/download/v2.3.0/Iconscape-2.3.0.dmg" type="application/octet-stream" sparkle:edSignature="VvSGOP5+g9mK1yK7SPTDQ372AhuZaYeui+xfUmx87Tfm0wOBdcUCf7Gf8WdnWQhpTwCbXhJXCCWxVfJHuxNPBA==" length="13002765" />
+    </item>
+    <item>
       <title>Iconscape 2.2.0</title>
       <pubDate>Wed, 09 Dec 2026 02:37:24 GMT</pubDate>
       <sparkle:version>36</sparkle:version>

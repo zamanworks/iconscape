@@ -23,7 +23,12 @@ const CHECKOUT = { // scene id → Polar checkout link
   silk: "https://buy.polar.sh/polar_cl_yUGZOab19VQqZdT64tFvpm4EZLz652Vm9iR232nArUI",
   facets: "https://buy.polar.sh/polar_cl_0NuQNf9hgP2OVsFZY2TM9STHARhK9lIhIeKCR4a8JoP",
   hexglow: "https://buy.polar.sh/polar_cl_kacbg9GdypobzOTcrGaIzofOisu1aA1NUJsw50sgVz2",
-  wallpaper: "https://buy.polar.sh/polar_cl_iIypwbXadSeP5T9Ox6WmUU48aO3Gc1gicnZla4EuTPm"
+  wallpaper: "https://buy.polar.sh/polar_cl_iIypwbXadSeP5T9Ox6WmUU48aO3Gc1gicnZla4EuTPm",
+  strips: "https://buy.polar.sh/polar_cl_zW7idhzc35ZKK9FaMzAeSQ8vpV8nWBc9ROdCx1L5ZCf",
+  neonstrips: "https://buy.polar.sh/polar_cl_pThOGVrf7J8H7c8B0TueK3F06VZvLio2BZEou1FCcdS",
+  paperwaves: "https://buy.polar.sh/polar_cl_j6jWj3MUAiadfNYDb9UhpTeyG5eruD81HTZ5U2apA2f",
+  neonwaves: "https://buy.polar.sh/polar_cl_fFb4V26wHrpdrMCqi2i1cVXaTBgz3npilw1zk3Fmhba",
+  contours: "https://buy.polar.sh/polar_cl_R89QinqB0ZP6OyEzFd4FyTG9yxIEBCZfumVJv394lqD"
 };
 
 const SCENES = [
@@ -48,6 +53,11 @@ const SCENES = [
   ["zengarden", "Zen Garden", "A raked garden in layered cut paper, with a cat asleep in the sand", false],
   ["map", "Map", "An inked map of your home region, or your own neighborhood street by street", false],
   ["wallpaper", "Your Wallpaper", "Your own live macOS wallpaper with your icons set into it, in seven styles", false],
+  ["strips", "Diagonal Strips", "Slanted paper sheets, light to dark, that slide apart for your icons", false],
+  ["neonstrips", "Neon Strips", "Dark slanted sheets with neon edges that part around your icons", false],
+  ["paperwaves", "Paper Waves", "Wavy layers of cut paper that flow around your icons", false],
+  ["neonwaves", "Neon Waves", "Dark wavy layers lit in neon, flowing around your icons", false],
+  ["contours", "Contours", "A bold two-color topo map whose lines swirl around your icons", false],
   ["curves", "Flowing Curves", "Layered contour bands that bend around your icons", false],
   ["glasscurves", "Glass Curves", "Curves in layers of liquid glass over a vivid gradient", false],
   ["silk", "Silk", "Satin folds that swell around your icons", false],
@@ -57,7 +67,7 @@ const SCENES = [
 
 const darkMode = matchMedia("(prefers-color-scheme: dark)");
 const stillMotion = matchMedia("(prefers-reduced-motion: reduce)");
-const MEDIA = "?v=5";   // bump when the stills and loops are re-rendered, so browsers don't keep the old ones
+const MEDIA = "?v=6";   // bump when the stills and loops are re-rendered, so browsers don't keep the old ones
 const thumbSrc = id => `${IMG}thumbs/${id}${darkMode.matches ? "-night" : ""}.jpg${MEDIA}`;
 const fullSrc = id => `${IMG}${id}${darkMode.matches ? "-night" : ""}.jpg${MEDIA}`;
 const loopSrc = (id, hd) => `${IMG}loops${hd ? "-hd" : ""}/${id}${darkMode.matches ? "-night" : ""}.mp4${MEDIA}`;
