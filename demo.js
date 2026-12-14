@@ -7,6 +7,7 @@
   const VW = 1470, VH = 956, STEP = 3;
   const GX = 104, GY = 112, OX = 20, IW = 96, IH = 100;
   const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const nf = root.dataset.preset === "404";   // the 404 page: Lagoon only, with 4 0 4 for icons
 
   // ---------- Noise (same as the app's Math.swift) ----------
   const imul = Math.imul;
@@ -33,15 +34,18 @@
 
   // ---------- Scenes (field settings from Themes.swift) ----------
   const SCENES = {
+    // Moves: `moveTime` is the app's groundMorphTime × morphPace, `delay` its moveGroundDelay (ms).
+    // Lagoon is a beach: a move's coast flows from the old shape to the new one (Field morph `flow`, BeachGround).
     lagoon: { mode: 0, seed: 11, warp: 16, roundness: 0.8, blend: 34, cell: 18, jitter: true, moon: 0.42,
-              clouds: 0.04, birds: "gull" },
-    meadow: { mode: 1, seed: 23, warp: 30, roundness: 0.8, blend: 34, moon: 0, bg: "meadow", moveTime: 800,   // the app's cloud move
+              clouds: 0.04, birds: "gull", flow: true, moveTime: 1400, delay: 120 },
+    meadow: { mode: 1, seed: 23, warp: 30, roundness: 0.8, blend: 34, moon: 0, bg: "meadow", moveTime: 800, delay: 120,
               moonLit: true, drift: true, birds: "songbird", flutter: true,
               walkers: [{ kind: "kiteKid", minV: 70, step: 55, clearance: 30 }, { kind: "cat", minV: 50, step: 40, clearance: 20 }] },
     metro: { mode: 2, seed: 83, warp: 0, roundness: 0.12, blend: 6, cell: 30, jitter: false, moon: 0, bg: "metro",
-             tint: true, clouds: 0.08, birds: "crow", cars: true },
-    // Arcs (Minimal.swift): no warp; a move eases each spot's value from old to new, with a ripple from where icons land.
-    arcs: { mode: 3, seed: 11, warp: 0, roundness: 0.6, blend: 40, moon: 0, moveTime: 1440, blendMove: true }
+             moveTime: 800, delay: 120, tint: true, clouds: 0.08, birds: "crow", cars: true },
+    // Arcs (Minimal.swift): no warp, wider padding; a move crossfades the arcs' pockets outward from where icons
+    // moved (TileMorph), with a ripple from each place that changed.
+    arcs: { mode: 3, seed: 11, warp: 0, pad: 10, roundness: 0.6, blend: 40, moon: 0, moveTime: 1440, delay: 144, tiles: true }
   };
   let sceneId = "lagoon", sc = SCENES.lagoon;
 
@@ -61,7 +65,7 @@
   // The smooth union of the icons' rounded boxes; `base` continues an earlier union (so a move only adds the
   // icons that moved to the ones that stayed, instead of starting over).
   const boxesOf = (icons, s) => icons.map(r => {
-    const hx = r.w / 2 + 6, hy = r.h / 2 + 6;
+    const pad = s.pad ?? 6, hx = r.w / 2 + pad, hy = r.h / 2 + pad;
     return { cx: r.x + r.w / 2, cy: r.y + r.h / 2, hx, hy, r: Math.min(hx, hy) * s.roundness };
   });
   function rawField(icons, base = null, s = sc) {
@@ -97,21 +101,101 @@
   }
   const field = (icons, s = sc) => icons.length ? warped(rawField(icons, null, s), s) : empty();
 
-  // The app's move morph: the old clearings sink, the new ones rise, everything else stays still.
-  function morphField(m, t, out) {
-    if (sc.blendMove) { for (let i = 0; i < N; i++) out[i] = m.a[i] + (m.b[i] - m.a[i]) * t; return out; }
-    const R = 520, K = 140, u = 1 - t;
-    const sink = R * Math.pow(t, 1.4), rise = R * Math.pow(u, 2.3);
-    const wa = 1 - sst(0, 0.12, t), wb = sst(0.72, 1, t);
-    const { a, b, kept, left, arrived } = m;
+  // ---------- Moves (SceneTransition.frame / Field.chain, BeachRun, TileMorph) ----------
+  // Every move is a leg on its own clock; moves made while others still play join them, so each island keeps
+  // going at its own pace. Legs hold the layouts as fields; `ts` is each leg's progress (0…1), oldest first.
+  const smooth = t => t * t * (3 - 2 * t);
+  const same = (a, b) => Math.abs(a.x - b.x) < 1 && Math.abs(a.y - b.y) < 1;
+  const shared = (x, y) => x.filter(r => y.some(q => same(q, r))).length;
+  const meets = (x, y) => x.some(r => y.some(q => same(q, r)));
+  // Whether moves can play on together: each begins where the one before ends, and a group that moves again moves whole.
+  function canChain(legs) {
+    for (let k = 1; k < legs.length; k++) {
+      const a = legs[k - 1], b = legs[k];
+      const prior = b.newR.filter(r => !b.arrivedR.some(q => same(q, r))).concat(b.leftR);
+      if (prior.length !== a.newR.length || shared(prior, a.newR) !== prior.length) return false;
+    }
+    for (let i = 0; i < legs.length; i++) for (let j = i + 1; j < legs.length; j++)
+      for (const [x, y] of [[legs[i].arrivedR, legs[j].leftR], [legs[i].leftR, legs[j].arrivedR]]) {
+        const n = shared(x, y);
+        if (n && (n !== x.length || n !== y.length)) return false;
+      }
+    return true;
+  }
+  // Clouds and rooftops: each moving icon's clearing rises or sinks on its own move's clock, held between every
+  // layout along the way, starting from the oldest layout and settling onto the newest.
+  function riseField(legs, ts, out) {
+    const R = 520, K = 140, n = legs.length, es = ts.map(smooth);
+    const sink = es.map(e => R * Math.pow(e, 1.4)), rise = es.map(e => R * Math.pow(1 - e, 2.3)), terms = [];
+    legs.forEach((leg, i) => {
+      if (leg.arrivedR.length && !legs.slice(0, i).some(o => meets(o.leftR, leg.arrivedR))) {
+        let off = rise[i];
+        for (let j = i + 1; j < n; j++) if (meets(legs[j].leftR, leg.arrivedR)) off = Math.max(off, sink[j]);
+        terms.push([leg.arrived, off]);
+      }
+      if (leg.leftR.length && !legs.slice(0, i).some(o => meets(o.arrivedR, leg.leftR))) {
+        let off = sink[i];
+        for (let j = i + 1; j < n; j++) if (meets(legs[j].arrivedR, leg.leftR)) off = Math.min(off, rise[j]);
+        terms.push([leg.left, off]);
+      }
+    });
+    const a = legs[0].from, b = legs[n - 1].to, wa = 1 - sst(0, 0.12, es[0]), wb = sst(0.72, 1, es[n - 1]);
     for (let i = 0; i < N; i++) {
-      const pa = a[i], pb = b[i];
-      const hb = Math.max(K - Math.abs(pa - pb), 0) / K;
-      const hi = Math.max(pa, pb) + hb * hb * K * 0.25, lo = Math.min(pa, pb) - hb * hb * K * 0.25;
-      const v = Math.max(Math.min(Math.min(kept[i], Math.min(left[i] + sink, arrived[i] + rise)), hi), lo);
-      out[i] = v + (pa - v) * wa + (pb - v) * wb;
+      let m = legs[0].kept[i];
+      for (let k = 1; k < n; k++) if (legs[k].kept[i] > m) m = legs[k].kept[i];
+      for (const [f, off] of terms) if (f[i] + off < m) m = f[i] + off;
+      let hi = a[i], lo = hi;
+      for (const l of legs) { const q = l.to[i]; if (q > hi) hi = q; if (q < lo) lo = q; }
+      const hb = Math.max(K - (hi - lo), 0) / K, sm = hb * hb * K * 0.25;
+      const v = Math.max(Math.min(m, hi + sm), lo - sm);
+      out[i] = v + (a[i] - v) * wa + (b[i] - v) * wb;
     }
     return out;
+  }
+  // A beach: the first shoreline plus each move's change, eased by how far that move has come.
+  function flowField(legs, ts, out) {
+    out.set(legs[0].from);
+    legs.forEach((l, k) => { const e = smooth(ts[k]); if (e > 0) for (let i = 0; i < N; i++) out[i] += (l.to[i] - l.from[i]) * e; });
+    return out;
+  }
+  // Arcs reads three values of the field (how hard the arcs part, the calm pocket, the lit rims), crossfaded per
+  // move from the places that changed outward: nearest first, 420 pt away or more 35% of the move later.
+  function arcsOf(v, out = new Float32Array(N * 4)) {
+    for (let i = 0; i < N; i++) { const d = v[i], o = i * 4; out[o] = 1 - sst(-30, 260, d); out[o + 1] = sst(-10, 60, d); out[o + 2] = 1 - sst(0, 180, d); }
+    return out;
+  }
+  function tilesField(legs, ts, out) {
+    out.set(legs[0].fromF);
+    legs.forEach((l, k) => {
+      const t = ts[k], { fromF: a, toF: b, dd } = l;
+      if (t <= 0) return;
+      for (let i = 0; i < N; i++) {
+        let u = (t - dd[i]) / 0.65;
+        if (u <= 0) continue;
+        if (u > 1) u = 1;
+        const w = u * u * (3 - 2 * u), o = i * 4;
+        out[o] += (b[o] - a[o]) * w; out[o + 1] += (b[o + 1] - a[o + 1]) * w; out[o + 2] += (b[o + 2] - a[o + 2]) * w;
+      }
+    });
+    return out;
+  }
+  // Where a move's changes start from: the middle of each island among the icons that left or arrived.
+  function originsOf(rs) {
+    let groups = [];
+    for (const r of rs) {
+      const near = groups.filter(g => g.some(q => q.x - 40 < r.x + r.w && r.x < q.x + q.w + 40 && q.y - 40 < r.y + r.h && r.y < q.y + q.h + 40));
+      groups = groups.filter(g => !near.includes(g)).concat([near.flat().concat(r)]);
+    }
+    return groups.map(g => [g.reduce((t, r) => t + r.x + r.w / 2, 0) / g.length, g.reduce((t, r) => t + r.y + r.h / 2, 0) / g.length]);
+  }
+  function lagOf(origins) {
+    const dd = new Float32Array(N);
+    if (origins.length) for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
+      let d2 = Infinity;
+      for (const [ox, oy] of origins) { const dx = ox - i * STEP, dy = oy - j * STEP; d2 = Math.min(d2, dx * dx + dy * dy); }
+      dd[j * cols + i] = Math.min(Math.sqrt(d2) / 420, 1) * 0.35;
+    }
+    return dd;
   }
 
   function sampleV(f, x, y) {
@@ -209,7 +293,7 @@
       in vec2 p; void main() { gl_Position = vec4(p, 0.0, 1.0); }`;
     const fs = `#version 300 es
       precision highp float; precision highp int;
-      uniform sampler2D field, depth, bgDay, bgNight; uniform vec2 res; uniform float night; uniform int mode; uniform vec4 rip;
+      uniform sampler2D field, depth, bgDay, bgNight, arcs; uniform vec2 res; uniform float night; uniform int mode; uniform vec4 rips[8];
       out vec4 o;
       const vec2 dims = vec2(${cols}.0, ${rows}.0);
       uint hash2(int x, int y, int s) {
@@ -231,6 +315,7 @@
       float grain(vec2 p, int s) { return hashF(int(floor(p.x * 1.56)), int(floor(p.y * 1.56)), s); }
       vec3 moonGrade(vec3 c) { float l = dot(c, vec3(0.3, 0.59, 0.11)); return mix(c, l * ${vA(moonC)}, 0.45) * 0.95; }
       float vAt(vec2 pt) { return texture(field, (pt / ${STEP}.0 + 0.5) / dims).r; }
+      vec3 arcsAt(vec2 pt) { return texture(arcs, (pt / ${STEP}.0 + 0.5) / dims).rgb; }
       void main() {
         vec2 pt = vec2(gl_FragCoord.x, res.y - gl_FragCoord.y) / res * vec2(${VW}.0, ${VH}.0);
         float v = vAt(pt);
@@ -272,12 +357,15 @@
           float glow = exp(-(pow((q.x - 0.62) / 0.55, 2.0) + pow((q.y - 0.25) / 0.6, 2.0)));
           c = mix(mix(c1, c2, clamp(q.y * 0.9 + (1.0 - q.x) * 0.15, 0.0, 1.0)), c0, glow * 0.75);
           vec2 r = normalize(pt - vec2(1.2, 1.5) * sz);
-          float part = ((1.0 - smoothstep(-30.0, 260.0, vAt(pt - r * 70.0))) - (1.0 - smoothstep(-30.0, 260.0, vAt(pt + r * 70.0)))) * 90.0;
-          if (rip.w > 0.0) {
-            float t = rip.z, rq = (length(pt - rip.xy) - t * 1100.0) / 70.0;
+          float part = (arcsAt(pt - r * 70.0).r - arcsAt(pt + r * 70.0).r) * 90.0;
+          for (int k = 0; k < 8; k++) {
+            vec4 rp = rips[k];
+            if (rp.w <= 0.0) continue;
+            float t = rp.z, rq = (length(pt - rp.xy) - t * 1100.0) / 70.0;
             if (abs(rq) < 3.0) part += t * (1.0 - t) * (1.0 - t) * 120.0 * exp(-rq * rq) * sin(rq * 2.6);
           }
-          float calm = smoothstep(-10.0, 60.0, v), near = 1.0 - smoothstep(0.0, 180.0, v);
+          vec3 A = arcsAt(pt);
+          float calm = A.g, near = A.b;
           c = mix(c, c0, (1.0 - calm) * mix(0.28, 0.22, night));
           float diag = length(sz);
           vec4 sheets[8] = vec4[8](vec4(1.25, 1.55, 1.35, 300.0), vec4(1.05, 1.75, 1.42, 200.0), vec4(1.45, 1.3, 1.2, 340.0),
@@ -346,12 +434,14 @@
       texture(unit, name);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0, 0, 0, 255]));
     }
+    texture(5, "arcs");
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, cols, rows, 0, gl.RGBA, gl.FLOAT, new Float32Array(N * 4));
     texture(4, "depth");
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG16F, cols, rows, 0, gl.RG, gl.FLOAT, new Float32Array(N * 2));
     texture(0, "field");
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.R16F, cols, rows, 0, gl.RED, gl.FLOAT, new Float32Array(N));
     if (gl.getError() !== gl.NO_ERROR) return null;
-    const uRes = gl.getUniformLocation(prog, "res"), uNight = gl.getUniformLocation(prog, "night"), uMode = gl.getUniformLocation(prog, "mode"), uRip = gl.getUniformLocation(prog, "rip");
+    const uRes = gl.getUniformLocation(prog, "res"), uNight = gl.getUniformLocation(prog, "night"), uMode = gl.getUniformLocation(prog, "mode"), uRips = gl.getUniformLocation(prog, "rips");
     return {
       gpu: true,
       resize(w, h) { cv.width = w; cv.height = h; gl.viewport(0, 0, w, h); gl.uniform2f(uRes, w, h); },
@@ -362,8 +452,9 @@
           gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im);
         }
       },
-      draw(f, nightAmt, mode, r = [0, 0, 0, 0]) {
-        gl.uniform4f(uRip, r[0], r[1], r[2], r[3]);
+      draw(f, nightAmt, mode, arcsF = null, rips = NORIPS) {
+        gl.uniform4fv(uRips, rips);
+        if (arcsF) { gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, texs[5]); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, cols, rows, gl.RGBA, gl.FLOAT, arcsF); }
         gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, texs[0]);
         gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, cols, rows, gl.RED, gl.FLOAT, f);
         if (mode === 0) {
@@ -531,7 +622,7 @@
   // Swimmers and kayaks: every variant's frames, as sprites.json lists them.
   const loadArt = () => {
     for (const kind of ["swimmer", "kayak"]) meta[kind].forEach((m, v) => { for (let f = 0; f < m.frames; f++) names.push(`${kind}${v}-${f}`); });
-    return Promise.all(names.map(n => loadImg(`sprites/${n}.png${ART}`).then(im => { art[n] = im; })));
+    return Promise.all(names.map(n => loadImg(`/sprites/${n}.png${ART}`).then(im => { art[n] = im; })));
   };
   // Each scene's moving life, fetched the first time the scene is shown (or preloaded once the page settles).
   const SCENE_ART = {
@@ -544,7 +635,7 @@
   for (let v = 0; v < 3; v++) SCENE_ART.meadow.push(`songbird${v}-0`, `songbird${v}-1`);
   const sceneArt = {};
   const artFor = id => id === "metro" ? SCENE_ART.metro.concat(meta.cars.map((_, k) => `car${k}`)) : SCENE_ART[id];
-  const loadSceneArt = id => sceneArt[id] || (sceneArt[id] = Promise.all(artFor(id).map(n => art[n] ? 0 : loadImg(`sprites/${n}.png${ART}`).then(im => { art[n] = im; }))));
+  const loadSceneArt = id => sceneArt[id] || (sceneArt[id] = Promise.all(artFor(id).map(n => art[n] ? 0 : loadImg(`/sprites/${n}.png${ART}`).then(im => { art[n] = im; }))));
   // Cloud Meadow's night multiplies everything below its lights by the moon colour (the ground image has it
   // already); moving things get a moonlit copy of their sprite, faded in with the night.
   const moonlit = {};
@@ -583,7 +674,7 @@
   const bgs = {};
   const loadBg = (id, night) => {
     const key = id + (night ? "-night" : "");
-    return bgs[key] || (bgs[key] = loadImg(`sprites/${key}-bg.jpg${ART}`));
+    return bgs[key] || (bgs[key] = loadImg(`/sprites/${key}-bg.jpg${ART}`));
   };
 
   // ---------- Props: one candidate per cell, decided by the field like the app ----------
@@ -667,10 +758,10 @@
     return p.big ? inside > p.r * 1.05 : inside > p.r * 0.45 && inside < BAND;
   };
   function settlePuffs(f) { for (const p of puffCells) p.k = p.k0 = p.k1 = inCloud(f, p) ? 1 : 0; }
-  function aimPuffs(f) { for (const p of puffCells) { p.k0 = p.k; p.k1 = inCloud(f, p) ? 1 : 0; } }
-  function stepPuffs(t) {
-    for (const p of puffCells) if (p.k0 !== p.k1) {
-      const u = Math.max(0, Math.min(1, (t - p.seed * 0.35) / 0.6));
+  function aimPuffs(f, leg) { for (const p of puffCells) { const k1 = inCloud(f, p) ? 1 : 0; if (k1 !== p.k1) { p.k0 = p.k; p.k1 = k1; p.leg = leg; } } }
+  function stepPuffs(now) {
+    for (const p of puffCells) if (p.k0 !== p.k1 && p.leg) {
+      const u = Math.max(0, Math.min(1, (progress(p.leg, now) - p.seed * 0.35) / 0.6));
       p.k = mix(p.k0, p.k1, u * u * (3 - 2 * u));
     }
   }
@@ -759,7 +850,7 @@
   function makeIcon(name, kind, col, row) {
     const el = document.createElement("button");
     el.className = "dicon"; el.type = "button";
-    el.innerHTML = `<span class="glyph g-${kind}"></span><span class="label">${name}</span>`;
+    el.innerHTML = `<span class="glyph g-${kind}" data-d="${name}"></span><span class="label">${name}</span>`;
     el.setAttribute("aria-label", `${name}. Drag, or use the arrow keys, to move it. Shift-click to select several.`);
     if (underDock(col, row)) [col, row] = nearestFree(col, row, new Set(icons.map(x => x.col + "," + x.row))) || [col, row];
     const ic = { el, col, row, name, sel: false, gx: 0, gy: 0, vx: 0, vy: 0 };
@@ -836,39 +927,72 @@
   darkMode.addEventListener("change", () => { if (!lightPicked) { night = darkMode.matches; showLight(); wake(); } });
   const work = new Float32Array(N);
   const ease = t => t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
-  const morphT = () => morph && morph.t0 ? Math.max(0, Math.min(1, (performance.now() - morph.t0) / morph.dur)) : 0;
-  // A move's fields are worked out a few rows at a time over its first frames (the morph starts on the old
-  // ground anyway), so the page never stalls; the move itself starts the moment they're ready.
-  function startMorph(keptR, leftR, arrivedR) {
-    const a = morph ? (morph.t0 ? morphField(morph, ease(morphT()), new Float32Array(N)) : morph.a) : cur;
-    const k = sc.blend, s = sc, jobs = [];
-    const raws = { kept: empty(), b: null, left: empty(), arrived: empty() };
-    const rowsOf = (icons, key) => {
-      if (!icons.length) return;
-      const boxes = boxesOf(icons, s);
+  const progress = (leg, now) => reduceMotion ? 1 : Math.max(0, Math.min(1, (now - leg.start - sc.delay) / sc.moveTime));
+  const NORIPS = new Float32Array(32), rips = new Float32Array(32), arcsWork = new Float32Array(N * 4);
+  let arcsCur = null, arcsCurOf = null;
+  const arcsNow = () => arcsCurOf === cur ? arcsCur : (arcsCurOf = cur, arcsCur = arcsOf(cur));
+  // What the ground shows right now (the field, and Arcs' values) while moves play.
+  function groundNow(now, out = work, outA = arcsWork) {
+    const legs = morph && morph.legs;
+    if (!legs || !legs.length) return [cur, sc.tiles ? arcsNow() : null];
+    const ts = legs.map(l => progress(l, now));
+    if (sc.tiles) return [cur, tilesField(legs, ts, outA)];
+    return [legs[0].kind === "flow" ? flowField(legs, ts, out) : riseField(legs, ts, out), null];
+  }
+  // A move's fields are worked out a few rows at a time over its first frames (moves already playing carry on
+  // meanwhile), so the page never stalls; the move itself starts the moment they're ready. `grow`: islands rise
+  // from nothing (unlocking), not a move of the coast.
+  function startMorph(keptR, leftR, arrivedR, grow = false) {
+    if (morph && morph.pending) prepareMorph(true);   // the last move's fields first
+    const s = sc, k = s.blend, jobs = [];
+    const kind = s.tiles ? "tiles" : s.flow && !grow ? "flow" : "rise";
+    const leg = { kind, keptR, leftR, arrivedR, newR: keptR.concat(arrivedR), start: 0 };
+    const raws = { kept: empty(), left: empty(), arrived: empty(), b: null };
+    const rowsOf = (list, key) => {
+      if (!list.length) return;
+      const boxes = boxesOf(list, s);
       for (let j = 0; j < rows; j += 20) jobs.push(() => rawRows(boxes, raws[key], j, Math.min(rows, j + 20), k));
     };
     rowsOf(keptR, "kept");
     jobs.push(() => { raws.b = raws.kept.slice(); });
-    rowsOf(arrivedR, "b"); rowsOf(leftR, "left"); rowsOf(arrivedR, "arrived");
-    const done = {};
-    for (const key of ["b", "kept", "left", "arrived"]) jobs.push(() => {
-      done[key] = (key === "b" || (key === "kept" ? keptR : key === "left" ? leftR : arrivedR).length) ? warped(raws[key], s) : raws[key];
+    rowsOf(arrivedR, "b");
+    if (kind === "rise") { rowsOf(leftR, "left"); rowsOf(arrivedR, "arrived"); }
+    jobs.push(() => { leg.to = warped(raws.b, s); });
+    if (kind === "rise") for (const key of ["kept", "left", "arrived"]) jobs.push(() => {
+      leg[key] = (key === "kept" ? keptR : key === "left" ? leftR : arrivedR).length ? warped(raws[key], s) : raws[key];
     });
-    // Where the moved icons land (the middle of them): Arcs' ripple runs out from there.
-    const land = arrivedR.length ? arrivedR : leftR;
-    const origin = land.length ? [land.reduce((t, r) => t + r.x + r.w / 2, 0) / land.length, land.reduce((t, r) => t + r.y + r.h / 2, 0) / land.length] : null;
-    morph = { a, jobs, done, origin, t0: 0, dur: reduceMotion ? 1 : sc.moveTime || 1250 };
+    if (kind === "tiles") {
+      leg.origins = originsOf(leftR.concat(arrivedR));
+      jobs.push(() => { leg.toF = arcsOf(leg.to); }, () => { leg.dd = lagOf(leg.origins); });
+    }
+    if (!morph) morph = { legs: [], pending: null };
+    morph.pending = { leg, jobs };
     wake();
   }
-  function prepareMorph() {
-    const until = performance.now() + 6;
-    while (morph.jobs.length && performance.now() < until) morph.jobs.shift()();
-    if (morph.jobs.length) return;
-    // Like the app, the ground waits a beat so trees on a leaving island start to go just before it shrinks.
-    Object.assign(morph, morph.done, { t0: performance.now() + (reduceMotion ? 0 : 150) });
-    cur = morph.b;
-    aimPuffs(cur);
+  function prepareMorph(all = false) {
+    const p = morph.pending, until = performance.now() + 6;
+    while (p.jobs.length && (all || performance.now() < until)) p.jobs.shift()();
+    if (p.jobs.length) return;
+    morph.pending = null;
+    const now = performance.now(), leg = p.leg;
+    let legs = morph.legs;
+    while (legs.length && progress(legs[legs.length - 1], now) >= 1) legs = [];   // all landed
+    while (legs.length && progress(legs[0], now) >= 1) legs.shift();             // landed ones drop off the front
+    const last = legs[legs.length - 1];
+    if (last && legs.every(l => l.kind === leg.kind) && (leg.kind === "flow" || canChain(legs.concat(leg)))) {
+      while (legs.length > (leg.kind === "flow" ? 2 : 3)) legs.shift();   // (rare: the oldest lands at once)
+      leg.from = last.to; leg.fromF = last.toF;
+    } else {
+      // Nothing to join: start from the ground as it shows right now.
+      const [f, A] = groundNow(now, new Float32Array(N), new Float32Array(N * 4));
+      leg.from = f === cur ? cur : f; leg.fromF = A && A.slice();
+      legs = [];
+    }
+    leg.start = now;
+    legs.push(leg);
+    morph.legs = legs;
+    cur = leg.to;
+    aimPuffs(cur, leg);
     retireLife(cur);
   }
 
@@ -1298,22 +1422,25 @@
     running = false;
     if (!visible || document.hidden) return;
     const dt = Math.min(0.1, (now - (last || now)) / 1000); last = now;
-    let f = cur, groundDirty = redrawAll, rip = [0, 0, 0, 0];
-    if (morph && !morph.t0) prepareMorph();
-    if (morph && !morph.t0) f = morph.a;
-    else if (morph) {
-      const t = morphT();
-      f = morphField(morph, ease(t), work);
-      if (morph.origin && sc.blendMove) rip = [morph.origin[0], morph.origin[1], t, 1];
-      stepPuffs(t);
+    let groundDirty = redrawAll, rp = NORIPS;
+    if (morph && morph.pending) prepareMorph();
+    let [f, arcsF] = groundNow(now);
+    if (morph && morph.legs.length) {
+      const ts = morph.legs.map(l => progress(l, now));
+      if (sc.tiles) {   // a ripple runs out through the arcs from each place that changed, settling as its move ends
+        rips.fill(0); let n = 0;
+        morph.legs.forEach((l, k) => { if (ts[k] < 1) for (const [x, y] of l.origins) if (n < 8) rips.set([x, y, ts[k], 1], 4 * n++); });
+        rp = rips;
+      }
+      stepPuffs(now);
       groundDirty = true;
-      if (t >= 1) { morph = null; settlePuffs(cur); settleLife(cur); }
+      if (!morph.pending && ts.every(t => t >= 1)) { morph = null; settlePuffs(cur); settleLife(cur); }
     }
     const goal = night ? 1 : 0, was = nightAmt;
     nightAmt += Math.sign(goal - nightAmt) * Math.min(Math.abs(goal - nightAmt), dt / 1.6);
     root.style.setProperty("--night", nightAmt.toFixed(3));
     if (nightAmt !== was) groundDirty = true;
-    if (groundDirty) { ground.draw(f, nightAmt, sc.mode, rip); drawPuffs(); redrawAll = false; }
+    if (groundDirty) { ground.draw(f, nightAmt, sc.mode, groundDirty && sc.tiles ? arcsF : null, rp); drawPuffs(); redrawAll = false; }
     if (surf) {                                       // the surf rolls on at 30 fps, only on Lagoon
       const on = sceneId === "lagoon";
       if (surfCv.hidden === on) surfCv.hidden = !on;
@@ -1483,7 +1610,7 @@
   const hint = root.querySelector(".demo-hint");
   // Level with the first row's icons (glyph center: 4% margin + half of a 66%-wide glyph), so its arrow points at one;
   // a pill that wraps on a phone starts no higher than the row itself, clear of the menu bar.
-  if (hint) hint.style.top = `max(${(OY / VH * 100).toFixed(3)}%, calc(${((OY + IW * 0.37) / VH * 100).toFixed(3)}% - ${hint.offsetHeight / 2}px))`;
+  if (hint && !nf) hint.style.top = `max(${(OY / VH * 100).toFixed(3)}%, calc(${((OY + IW * 0.37) / VH * 100).toFixed(3)}% - ${hint.offsetHeight / 2}px))`;
   function hideHint() { if (hint) hint.classList.add("gone"); }
   // After the first move, point at the menu-bar icon: scenes and night live there.
   const menuHint = root.querySelector(".menu-hint");
@@ -1539,7 +1666,7 @@
     removeEventListener("scroll", onScroll);
     if (!holding) setTimeout(stopHolding, 0);
     root.classList.remove("locked");
-    setTimeout(() => { if (!locked && islandsAway) { islandsAway = false; startMorph([], [], icons.map(rect)); } }, reduceMotion ? 0 : 700);   // once the window has mostly grown
+    setTimeout(() => { if (!locked && islandsAway) { islandsAway = false; startMorph([], [], icons.map(rect), true); } }, reduceMotion ? 0 : 700);   // once the window has mostly grown
     if (reduceMotion) return;
     // The icon flies from the lock screen into the menu bar while the window grows, following both live.
     const ghost = lkIcon.cloneNode(); ghost.className = "lk-ghost"; root.appendChild(ghost);
@@ -1612,9 +1739,9 @@
   }
 
   // ---------- Start ----------
-  fetch("sprites/sprites.json" + ART).then(r => r.json()).then(m => { meta = m; return Promise.all([loadArt(), loadSceneArt("lagoon")]); }).then(() => {
+  fetch("/sprites/sprites.json" + ART).then(r => r.json()).then(m => { meta = m; return Promise.all([loadArt(), loadSceneArt("lagoon")]); }).then(() => {
     sizeCanvases();
-    icons = START.map(([c, r], i) => makeIcon(DOCS[i][0], DOCS[i][1], c, r));
+    icons = nf ? ["4", "0", "4"].map((d, i) => makeIcon(d, "digit", 5 + i, 3)) : START.map(([c, r], i) => makeIcon(DOCS[i][0], DOCS[i][1], c, r));
     cur = field(icons.map(rect));
     settlePuffs(cur);
     cellsFor.lagoon = makeCells(SCENES.lagoon);
@@ -1627,7 +1754,7 @@
     root.classList.add("ready");
     wake();
     // Fetch the other free scenes' backgrounds once the page has settled, so switching is instant.
-    if (ground.gpu) setTimeout(() => { loadBg("meadow", false); loadBg("metro", false); loadSceneArt("meadow"); loadSceneArt("metro"); }, 2500);
+    if (ground.gpu && !nf) setTimeout(() => { loadBg("meadow", false); loadBg("metro", false); loadSceneArt("meadow"); loadSceneArt("metro"); }, 2500);
   });
   let rz;
   addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => { sizeCanvases(); redrawAll = true; wake(); }, 200); });

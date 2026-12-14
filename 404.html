@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Page not found · Iconscape</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#f4f5f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1e2021" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" type="image/png" sizes="96x96" href="/img/favicon-96.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/style.css?v=2.3.0"><link rel="stylesheet" href="/preview.css?v=2.3.0">
+<style>
+/* GitHub Pages serves this page at any broken URL, at any depth: every path here starts with "/". */
+.nf { display: flex; flex-direction: column; align-items: center; gap: 36px; padding: 32px max(16px, calc((100vw - 1160px) / 2)) 72px; }
+.nf > section { padding-left: 0; padding-right: 0; }   /* (style.css pads every main > section to the page column) */
+.nf-scene { width: min(1100px, 100%, max(560px, calc((100svh - 300px) * 1470 / 956))); }   /* the line and buttons stay in the first screen */
+.nf-frame { position: relative; aspect-ratio: 1470 / 956; border-radius: 16px; overflow: hidden; container-type: inline-size;
+  background: radial-gradient(ellipse 60% 70% at 47% 45%, #3db4dc, #1b78b8 70%, #155f9c); box-shadow: 0 2px 6px var(--demo-lift), 0 12px 28px -10px var(--demo-lift), var(--shadow); }
+@media (prefers-color-scheme: dark) { .nf-frame { background: radial-gradient(ellipse 60% 70% at 47% 45%, #1f5f8c, #123f6a 70%, #0d2f52); } }
+/* Until the live scene is ready (or if it never loads) the sea and the 404 stand in, where the digits will be */
+.nf-still-404 { position: absolute; left: calc(540 / 1470 * 100%); top: calc(376 / 956 * 100%); height: calc(100 / 956 * 100%);
+  display: grid; grid-template-columns: repeat(3, 6.531cqw); gap: .544cqw; place-items: center; font: 800 6.6cqw/1 var(--rounded); color: #fff;
+  text-shadow: 0 2px 2px rgba(0, 0, 0, .3); }
+.nf .demo { position: absolute; inset: 0; border-radius: 0; box-shadow: none; opacity: 0; transition: opacity .5s; }
+.nf .demo.ready { opacity: 1; }
+/* Lagoon only: no menus, dock, or lock screen */
+.nf .demo-dock, .nf .demo-status, .nf .menu-hint, .nf .demo-panel, .nf .demo-lock { display: none; }
+/* The digits are the icons: big rounded numerals, no label */
+.nf .dicon .label { display: none; }
+.nf .g-digit { width: 100%; height: 100%; margin: 0; display: grid; place-items: center; font: 800 6.6cqw/1 var(--rounded); color: #fff;
+  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .3)) drop-shadow(0 0 8px rgba(0, 0, 0, .18)); }
+.nf .g-digit::before { content: attr(data-d); }
+.nf .dicon.sel .g-digit { border-radius: 10px; }
+.nf .demo-hint { left: calc(692 / 1470 * 100%); top: calc(500 / 956 * 100%); translate: -50% 0; white-space: nowrap; }
+.nf .demo-hint::before { content: "↑ "; }
+.nf-copy { display: flex; flex-direction: column; align-items: center; gap: 24px; text-align: center; }
+.nf-copy h1 { font-size: clamp(30px, 4.6vw, 52px); line-height: 1.08; text-wrap: balance; }
+.nf-copy .cta { justify-content: center; }
+
+/* Phones: a band cropped around the digits, so they stay big enough to drag */
+@media (max-width: 759px) {
+  .nf { gap: 28px; padding-top: 20px; }
+  .nf-scene { position: relative; height: 340px; overflow: hidden; border-radius: 20px; box-shadow: 0 2px 6px var(--demo-lift), 0 12px 28px -10px var(--demo-lift); }
+  .nf-frame { position: absolute; width: 680px; left: 50%; top: 50%; translate: -47.1% -44.6%; border-radius: 0; box-shadow: none; }
+  .nf .demo-bar { display: none; }
+  .nf .demo-hint { font-size: 14px; }
+}
+</style>
+</head>
+<body>
+
+<header class="nav">
+  <a class="brand" href="/"><img src="/img/icon.png" alt="" width="28" height="28">Iconscape</a>
+</header>
+
+<main class="nf">
+  <section class="nf-scene" aria-label="Error 404: drag the numbers">
+    <div class="nf-frame">
+      <div class="nf-still-404" aria-hidden="true"><span>4</span><span>0</span><span>4</span></div>
+      <div class="demo" id="demo" data-preset="404">
+        <div class="demo-bar">
+          <span class="demo-menus"><b>Finder</b><span>File</span><span>Edit</span><span>View</span><span>Go</span><span>Window</span></span>
+          <span class="demo-status">
+            <button class="demo-menu-btn" aria-hidden="true" tabindex="-1"><img src="/img/icon.png" alt="" width="16" height="16"></button>
+            <span class="demo-clock"></span>
+          </span>
+        </div>
+        <div class="demo-stage">
+          <canvas class="demo-ground" aria-hidden="true"></canvas>
+          <canvas class="demo-surf" aria-hidden="true" hidden></canvas>
+          <div class="demo-moon" aria-hidden="true"></div>
+          <canvas class="demo-shade" aria-hidden="true"></canvas>
+          <canvas class="demo-life" aria-hidden="true"></canvas>
+          <canvas class="demo-puffs" aria-hidden="true"></canvas>
+          <canvas class="demo-sky" aria-hidden="true"></canvas>
+          <canvas class="demo-old" aria-hidden="true" hidden></canvas>
+          <div class="demo-icons"></div>
+          <div class="demo-dock" aria-hidden="true">
+            <button class="dk dk-app" type="button" tabindex="-1"></button>
+            <span class="dk dk-trash"></span>
+          </div>
+          <div class="demo-hint" aria-hidden="true">Drag the numbers around</div>
+          <div class="demo-hint menu-hint gone" aria-hidden="true"></div>
+          <div class="demo-panel" hidden>
+            <button data-act="add" tabindex="-1"></button><button data-act="tidy" tabindex="-1"></button><button data-act="lock" tabindex="-1"></button>
+          </div>
+          <div class="demo-lock"><button class="lk-user" tabindex="-1"><span class="lk-avatar"><img src="/img/icon.png" alt="" width="64" height="64"></span></button></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="nf-copy">
+    <h1>This page drifted off the desktop.</h1>
+    <div class="cta">
+      <a class="btn" href="/">Back to shore</a>
+      <a class="btn btn-ghost" href="/scenes.html">Browse scenes</a>
+    </div>
+  </section>
+</main>
+
+<script src="/demo.js?v=2.3.0"></script>
+</body>
+</html>

@@ -118,9 +118,18 @@
     stars = Array.from({ length: Math.round(W * hy / 5000) }, (_, i) => ({ x: R(i, 1) * W, y: R(i, 2) ** 1.4 * hy * .92, s: R(i, 3) < .12 ? 1.6 : 1, p: R(i, 4) * 6 }));
     clouds = Array.from({ length: 4 }, (_, i) => { const c = { x: R(i, 11) * W, y: H * (.14 + R(i, 12) * .24), w: W * (.14 + R(i, 13) * .12), v: 3 + R(i, 14) * 4, k: i }; c.img = [0, .5, 1].map(n => paintCloud(c, n)); return c; });
     const lane = k => lerp(by + (H - by) * .2, H - (H - by) * .12, k);
-    boats = [
-      ...[0, 1].map(i => ({ kind: "kayak", y: lane(.25 + i * .55), x: R(i, 21) * W, v: (i ? -1 : 1) * (9 + R(i, 22) * 5), hue: i ? [228, 84, 64] : [246, 196, 70], p: R(i, 23) * 6 })),
-      ...[0, 1, 2].map(i => ({ kind: "swim", y: lane(.1 + i * .38), x: R(i, 31) * W, v: (i % 2 ? -1 : 1) * (4 + R(i, 32) * 3), hue: [[232, 96, 110], [92, 160, 232], [250, 210, 90]][i], p: R(i, 33) * 6 }))];
+    // Lagoon's own cast and colours (PencilPeople.swift): two kayakers in life vests, two sunbathers on air
+    // mattresses and a lounger in a straw hat drifting, one swimmer doing front crawl.
+    const hx = h => [(h >> 16) & 255, (h >> 8) & 255, h & 255];
+    const cast = [
+      { kind: "kayak", k: .25, v: 11, hull: 0x58B9D8, top: 0xF26B55, skin: 0xF4D3BA, hair: 0x2A2230 },
+      { kind: "kayak", k: .82, v: -9, hull: 0xF2C443, top: 0x3E78C8, skin: 0xD9A47E, hair: 0x8A4A2A },
+      { kind: "mat", k: .08, v: 2.2, mat: 0xF26B55, top: 0x2E3A6E, skin: 0xF4D3BA, hair: 0x4A2E28 },
+      { kind: "mat", k: .6, v: -1.8, mat: 0x5BC3D6, top: 0xF47FA0, skin: 0xA86B4C, hair: 0x2A2230 },
+      { kind: "lounger", k: .4, v: -2.4, mat: 0xF7A23B, top: 0xFFFFFF, skin: 0xD9A47E, hair: 0xE8645A },
+      { kind: "crawl", k: .5, v: 5.5, top: 0x24406E, skin: 0xA86B4C, hair: 0x2A2230 }];
+    boats = cast.map((c, i) => ({ ...c, y: lane(c.k), x: R(i, 21) * W, p: R(i, 23) * 6,
+      hull: c.hull && hx(c.hull), mat: c.mat && hx(c.mat), top: hx(c.top), skin: hx(c.skin), hair: hx(c.hair) }));
     flies = Array.from({ length: W < 600 ? 14 : 28 }, (_, i) => ({ l: letters[i % letters.length], u: R(i, 41), a: R(i, 42) * 6, b: R(i, 43) * 6, p: R(i, 44) * 6 }));
     // Lanterns: a short garland hung in each gap between letters (clear of their faces), and one on a post on
     // every other beach
@@ -256,27 +265,60 @@
         x.fillStyle = rgb(mix(b.hue, [255, 255, 240], .5), la * f); x.beginPath(); x.arc(b.x, b.y, r, 0, 7); x.fill();
       }
     }
-    // Kayaks and swimmers, smaller further out
-    const shade = c => mix(c, [24, 32, 70], n * .7);
+    // Kayakers, floaters and a swimmer, smaller further out
+    const shade = c => mix(c, [24, 32, 70], n * .7), fill = (c, a = 1) => { x.fillStyle = rgb(shade(c), a); };
+    const blob = (cx, cy, rx, ry, rot = 0) => { x.beginPath(); x.ellipse(cx, cy, rx, ry, rot, 0, Math.PI * 2); x.fill(); };
     for (const b of boats) {
       b.x += b.v * step;
       const sc = .55 + (b.y - by) / (H - by) * .7, s = fs * .1 * sc, span = W + s * 8;
-      const bx = (((b.x % span) + span) % span) - s * 4, dir = Math.sign(b.v), y = b.y;
-      x.fillStyle = `rgba(255,255,255,${.35 * (1 - n * .5)})`;
-      x.fillRect(bx - dir * s * 2.6, y + s * .18, s * 1.6, Math.max(1, s * .06));   // wake
+      const bx = (((b.x % span) + span) % span) - s * 4, d = Math.sign(b.v);
+      const y = b.y + (b.kind === "mat" || b.kind === "lounger" ? Math.sin(t * 1.2 + b.p) * s * .04 : 0);
+      if (b.kind === "kayak" || b.kind === "crawl") {   // a wake behind anything under way
+        x.fillStyle = `rgba(255,255,255,${.35 * (1 - n * .5)})`;
+        x.fillRect(bx - d * s * 2.6, y + s * .18, s * 1.6, Math.max(1, s * .06));
+      } else {                                         // a soft ring where a float sits
+        x.strokeStyle = `rgba(255,255,255,${.22 * (1 - n * .5)})`; x.lineWidth = Math.max(1, s * .04);
+        x.beginPath(); x.ellipse(bx, y + s * .1, s * 1.7, s * .12, 0, 0, Math.PI * 2); x.stroke();
+      }
       if (b.kind === "kayak") {
-        x.fillStyle = rgb(shade(b.hue)); x.beginPath(); x.ellipse(bx, y, s * 1.5, s * .2, 0, 0, Math.PI * 2); x.fill();
-        x.fillStyle = rgb(shade([40, 60, 90])); x.fillRect(bx - s * .12, y - s * .62, s * .24, s * .46);
-        x.fillStyle = rgb(shade([236, 188, 150])); x.beginPath(); x.arc(bx, y - s * .76, s * .17, 0, 7); x.fill();
-        const a = Math.sin(t * 3 + b.p) * .9;
-        x.strokeStyle = rgb(shade([60, 50, 40])); x.lineWidth = Math.max(1, s * .07);
-        x.beginPath(); x.moveTo(bx - Math.cos(a) * s, y - s * .45 - Math.sin(a) * s * .35); x.lineTo(bx + Math.cos(a) * s, y - s * .45 + Math.sin(a) * s * .35); x.stroke();
+        fill(b.hull); blob(bx, y, s * 1.5, s * .2);
+        fill([44, 38, 48], .85); blob(bx - d * s * .05, y - s * .12, s * .32, s * .07);              // cockpit
+        fill(b.top); x.beginPath(); x.roundRect(bx - s * .15, y - s * .62, s * .3, s * .5, s * .08); x.fill();   // life vest
+        fill(b.skin); x.beginPath(); x.arc(bx, y - s * .76, s * .17, 0, 7); x.fill();
+        fill(b.hair); x.beginPath(); x.arc(bx - d * s * .02, y - s * .8, s * .17, Math.PI * 1.05, Math.PI * 1.95); x.fill();
+        const a = Math.sin(t * 3 + b.p) * .9, ca = Math.cos(a), sa = Math.sin(a);
+        x.strokeStyle = rgb(shade([58, 52, 52])); x.lineWidth = Math.max(1, s * .06);
+        x.beginPath(); x.moveTo(bx - ca * s, y - s * .45 - sa * s * .35); x.lineTo(bx + ca * s, y - s * .45 + sa * s * .35); x.stroke();
+        fill([255, 246, 232]);
+        for (const e of [-1, 1]) blob(bx + e * ca * s, y - s * .45 + e * sa * s * .35, s * .16, s * .07, a * e * .4);   // blades
+      } else if (b.kind === "mat") {
+        // A sunbather stretched out on an air mattress, head toward the way it drifts
+        fill(mix(b.mat, [60, 40, 60], .25)); x.beginPath(); x.roundRect(bx - s * 1.45, y - s * .1, s * 2.9, s * .22, s * .1); x.fill();
+        fill(b.mat); x.beginPath(); x.roundRect(bx - s * 1.45, y - s * .2, s * 2.9, s * .2, s * .1); x.fill();
+        fill(b.skin); blob(bx - d * s * .55, y - s * .28, s * .62, s * .09);                         // legs
+        fill(b.top); blob(bx + d * s * .3, y - s * .3, s * .42, s * .12);                            // swimsuit
+        fill(b.skin); x.beginPath(); x.arc(bx + d * s * .95, y - s * .33, s * .15, 0, 7); x.fill();
+        fill(b.hair); x.beginPath(); x.arc(bx + d * s * 1.02, y - s * .36, s * .15, Math.PI * .9, Math.PI * 2.1); x.fill();
+      } else if (b.kind === "lounger") {
+        // A lounger in a straw hat, sitting back on a puffy float with feet up
+        fill(mix(b.mat, [60, 40, 60], .25)); blob(bx, y - s * .02, s * 1.15, s * .2);
+        fill(b.mat); blob(bx, y - s * .1, s * 1.15, s * .17);
+        fill(b.skin); x.lineCap = "round"; x.strokeStyle = rgb(shade(b.skin)); x.lineWidth = Math.max(1, s * .14);
+        x.beginPath(); x.moveTo(bx - d * s * .1, y - s * .3); x.lineTo(bx + d * s * .75, y - s * .45); x.stroke();   // legs up
+        fill(b.top); x.save(); x.translate(bx - d * s * .35, y - s * .5); x.rotate(-d * .45);
+        x.beginPath(); x.roundRect(-s * .14, -s * .3, s * .28, s * .5, s * .1); x.fill(); x.restore();
+        fill(b.skin); x.beginPath(); x.arc(bx - d * s * .55, y - s * .88, s * .15, 0, 7); x.fill();
+        fill([240, 217, 162]); blob(bx - d * s * .55, y - s * .98, s * .36, s * .06);               // hat brim
+        x.beginPath(); x.roundRect(bx - d * s * .55 - s * .16, y - s * 1.18, s * .32, s * .2, s * .08); x.fill();
+        fill(b.hair); x.fillRect(bx - d * s * .55 - s * .16, y - s * 1.04, s * .32, s * .05);        // ribbon
       } else {
+        // Front crawl: dark hair, one arm over the water
         const a = t * 2.6 + b.p;
-        x.fillStyle = rgb(shade(b.hue)); x.beginPath(); x.arc(bx, y - s * .12, s * .2, Math.PI, 0); x.fill();   // swim cap
-        x.fillStyle = rgb(shade([236, 188, 150])); x.beginPath(); x.ellipse(bx, y - s * .02, s * .2, s * .1, 0, 0, Math.PI * 2); x.fill();
-        const ax = bx + dir * Math.cos(a) * s * .5, ay = y - Math.max(0, Math.sin(a)) * s * .45;
-        x.strokeStyle = rgb(shade([236, 188, 150])); x.lineWidth = Math.max(1, s * .1); x.lineCap = "round";
+        fill(b.top); blob(bx - d * s * .3, y + s * .02, s * .35, s * .07);
+        fill(b.skin); blob(bx, y - s * .02, s * .2, s * .1);
+        fill(b.hair); x.beginPath(); x.arc(bx, y - s * .12, s * .2, Math.PI, 0); x.fill();
+        const ax = bx + d * Math.cos(a) * s * .5, ay = y - Math.max(0, Math.sin(a)) * s * .45;
+        x.strokeStyle = rgb(shade(b.skin)); x.lineWidth = Math.max(1, s * .1); x.lineCap = "round";
         x.beginPath(); x.moveTo(bx, y); x.lineTo(ax, ay); x.stroke();
         if (Math.sin(a) < -.6) { x.fillStyle = `rgba(255,255,255,${.6 * (1 - n * .4)})`; x.beginPath(); x.arc(ax, y, s * .12, 0, 7); x.fill(); }
       }
