@@ -597,6 +597,9 @@
   // (A canvas that tried WebGL can't fall back to 2D, so the fallback gets a fresh one.)
   let groundEl = groundCv;
   const ground = gpuGround(groundCv) || (() => { groundEl = groundCv.cloneNode(); groundCv.replaceWith(groundEl); return cpuGround(groundEl); })();
+  // The ground canvas is opaque, so it shows black until its first frame: keep it hidden till then.
+  let groundShown = false;
+  (groundEl || groundCv).style.visibility = "hidden";
   if (!ground.gpu) root.querySelectorAll("[data-scene]:not([data-scene=lagoon])").forEach(b => b.hidden = true);
   const surf = ground.gpu ? gpuSurf(surfCv) : null;
   let surfT = 0, surfAt = -1;
@@ -1440,7 +1443,10 @@
     nightAmt += Math.sign(goal - nightAmt) * Math.min(Math.abs(goal - nightAmt), dt / 1.6);
     root.style.setProperty("--night", nightAmt.toFixed(3));
     if (nightAmt !== was) groundDirty = true;
-    if (groundDirty) { ground.draw(f, nightAmt, sc.mode, groundDirty && sc.tiles ? arcsF : null, rp); drawPuffs(); redrawAll = false; }
+    if (groundDirty) {
+      ground.draw(f, nightAmt, sc.mode, groundDirty && sc.tiles ? arcsF : null, rp); drawPuffs(); redrawAll = false;
+      if (!groundShown) { groundShown = true; (groundEl || groundCv).style.visibility = ""; }
+    }
     if (surf) {                                       // the surf rolls on at 30 fps, only on Lagoon
       const on = sceneId === "lagoon";
       if (surfCv.hidden === on) surfCv.hidden = !on;
