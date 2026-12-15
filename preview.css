@@ -29,7 +29,7 @@ button.demo-apple:focus-visible { outline: 2px solid currentColor; outline-offse
 .demo-menu-btn { border: 0; background: none; padding: 3px 5px; border-radius: 5px; cursor: pointer; display: flex; color: inherit; }   /* (iPhone Safari tints buttons blue) */
 .demo-menu-btn[aria-expanded="true"] { background: rgba(0, 0, 0, .12); }
 @media (hover: hover) and (pointer: fine) { .demo-menu-btn:hover { background: rgba(0, 0, 0, .12); } }
-.demo-menu-btn .mb-glyph { display: block; margin: 3px 1px; fill: currentColor; }
+.demo-menu-btn .mb-glyph { display: block; margin: 2.4px 1px; fill: currentColor; }
 .demo-clock { font-variant-numeric: tabular-nums; }
 
 .demo-stage { position: relative; width: 100%; aspect-ratio: 1470 / 956; }
@@ -160,7 +160,7 @@ button.demo-apple:focus-visible { outline: 2px solid currentColor; outline-offse
 .sw-arcs { background: url(img/mini/arcs.jpg?v=2) center / cover; }
 .dp-item { display: block; width: 100%; text-align: left; border: 0; background: none; font: inherit; padding: 6px 6px; border-radius: 6px; cursor: pointer; color: inherit; }
 @media (hover: hover) and (pointer: fine) { .dp-item:hover { background: #0d7f96; color: #fff; } }
-.dp-note { color: #8a8378; font-size: 11.5px; padding: 8px 6px 2px; border-top: 1px solid rgba(0, 0, 0, .1); margin-top: 6px; }
+.dp-note { color: #4f4a42; font-size: 11.5px; font-weight: 500; padding: 8px 6px 2px; border-top: 1px solid rgba(0, 0, 0, .1); margin-top: 6px; }
 /* Under the demo: one faint line, with a cursor that drags a file on hover */
 .demo-try { display: flex; width: fit-content; align-items: center; gap: 7px; margin: 16px auto 0; padding: 8px 12px; font-size: 15.5px; font-weight: 700;
   color: color-mix(in srgb, var(--ink) 40%, transparent); cursor: default; user-select: none; transition: color .25s ease; }
