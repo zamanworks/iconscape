@@ -26,7 +26,7 @@
 button.demo-apple { cursor: pointer; border-radius: 4px; }
 button.demo-apple:focus-visible { outline: 2px solid currentColor; outline-offset: 1px; }
 .demo-status { display: flex; align-items: center; gap: 12px; }
-.demo-menu-btn { border: 0; background: none; padding: 3px 5px; border-radius: 5px; cursor: pointer; display: flex; }
+.demo-menu-btn { border: 0; background: none; padding: 3px 5px; border-radius: 5px; cursor: pointer; display: flex; color: inherit; }   /* (iPhone Safari tints buttons blue) */
 .demo-menu-btn[aria-expanded="true"] { background: rgba(0, 0, 0, .12); }
 @media (hover: hover) and (pointer: fine) { .demo-menu-btn:hover { background: rgba(0, 0, 0, .12); } }
 .demo-menu-btn .mb-glyph { display: block; margin: 3px 1px; fill: currentColor; }
@@ -184,10 +184,11 @@ button.demo-apple:focus-visible { outline: 2px solid currentColor; outline-offse
 @media (max-width: 900px) {
   .demo-menus span:not(.demo-apple) { display: none; }
 }
+@media (max-width: 400px) { .demo .demo-panel { zoom: .5; } }
 @media (max-width: 640px) {
   .label { font-size: 9px; }   /* the desktop-scaled 7px is unreadable on a phone */
   .how { grid-template-columns: 1fr; gap: 28px; }
-  .demo-panel { right: 8px; width: min(250px, 80%); }
+  .demo-panel { right: 6px; top: 4px; zoom: .55; }   /* the whole menu fits in the phone-sized screen, as it does on a Mac */
   .demo-bar { height: 22px; font-size: 11px; }
 }
 
@@ -332,7 +333,8 @@ button.demo-apple:focus-visible { outline: 2px solid currentColor; outline-offse
 .hz-links a { color: rgba(255, 255, 255, .88); text-decoration: none; text-shadow: 0 1px 8px rgba(10, 20, 50, .45); padding: 4px 2px; }
 @media (hover: hover) and (pointer: fine) { .hz-links a:hover { color: #fff; } }
 .horizon + .foot { margin-top: 0; border-top: 0; }
-@media (max-width: 600px) { .hz-links { gap: 6px 18px; font-size: 14px; } }
+@media (max-width: 600px) { .hz-links { gap: 6px clamp(8px, 3.2vw, 18px); font-size: 14px; padding-left: 12px; padding-right: 12px; } }   /* all six links in one row on a phone */
+@media (max-width: 390px) { .hz-links { font-size: 13px; } }
 
 /* Big screens: the hero and demo grow with the window instead of stopping at laptop size */
 @media (min-width: 1500px) {
@@ -530,7 +532,7 @@ button.demo-apple:focus-visible { outline: 2px solid currentColor; outline-offse
 .pv-cap { position: absolute; top: -16px; left: 0; right: 0; display: grid; font-family: var(--rounded); font-size: 11.5px; font-weight: 700; text-align: center; }
 /* both captions are the site's hint pill: a light one over the desktop, the dark one (as in the demo) over the sea */
 .pv-cap b { grid-area: 1 / 1; justify-self: center; padding: 4px 11px; border-radius: 999px; font-weight: inherit; transition: opacity .35s; color: var(--ink-2); background: color-mix(in srgb, var(--ink) 7%, transparent); }
-.pv-cap b + b { opacity: 0; color: #fff; background: rgba(20, 24, 27, .78); }
+.pv-cap b + b { opacity: 0; color: #fff; background: rgba(20, 24, 27, .78); translate: 0 var(--pv-cap, 0); }
 .pv-ic { position: relative; width: 100%; display: flex; flex-direction: column; align-items: center; gap: 3px; transform-origin: 50% 21px; will-change: translate, scale; transition: translate .7s cubic-bezier(.22, 1, .36, 1), scale .7s cubic-bezier(.22, 1, .36, 1); }
 .pv-ic::after { content: ""; position: absolute; left: 50%; top: 4px; width: 34px; height: 34px; translate: -50% 0; border-radius: 9px; background: rgba(255, 255, 255, .62);
   box-shadow: 0 1px 3px rgba(80, 60, 20, .18); opacity: 0; transition: opacity .3s; }
@@ -578,7 +580,7 @@ button.demo-apple:focus-visible { outline: 2px solid currentColor; outline-offse
 @media (max-width: 640px) {
   .bento { grid-template-columns: 1fr; grid-auto-rows: auto;
     grid-template-areas: "shape" "sun" "light" "priv" "alive" "lock" "disp" "mini" "map"; }
-  .t-shape { aspect-ratio: 565 / 514; } .sk-song { font-size: 22px; margin-top: 12px; } .sk-content { --reach: 80px; padding: 0 20px 20px; } .t-sun, .t-alive, .t-lock, .t-map { aspect-ratio: 4 / 3.4; } .t-light { height: 260px; } .t-priv { min-height: 200px; } .t-disp { min-height: 210px; }
+  .t-shape { aspect-ratio: 565 / 514; } .sk-song { font-size: 22px; margin-top: 12px; } .sk-content { --reach: 80px; padding: 0 20px 20px; } .t-sun, .t-alive, .t-lock, .t-map { aspect-ratio: 4 / 3.4; } .t-light { height: 260px; } .t-priv { min-height: 330px; } .t-disp { min-height: 270px; }
   .t-mini { height: 400px; grid-row: auto; } .sw-win { zoom: .8; } .t-text { font-size: 19px; }
 }
 @media (prefers-reduced-motion: reduce) {

@@ -305,7 +305,12 @@ main > section { padding-left: max(16px, calc((100vw - 1160px) / 2)); padding-ri
   .features, .prices { grid-template-columns: 1fr 1fr; }
 }
 @media (max-width: 1000px) { .nl svg { display: none; } .nav nav { gap: 2px; } .nl { padding: 10px 10px; } }
-@media (max-width: 760px) { .nl { display: none; } }
+@media (max-width: 760px) {
+  .nl[href*="features"], .nl[href*="pricing"] { display: none; }   /* (sections of the home page: a scroll away) */
+  .nl { padding: 8px 9px; font-size: 15px; }
+  .brand { font-size: 0; gap: 0; }   /* the app icon stands in for the name, so Scenes and FAQ fit beside the button */
+}
+@media (max-width: 380px) { .nl[href*="scenes"] { display: none; } }
 @media (max-width: 640px) {
   .nav { padding-top: 12px; padding-bottom: 12px; }
   .nav .btn { padding: 9px 16px; margin-left: 0; }
