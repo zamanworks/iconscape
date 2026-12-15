@@ -293,7 +293,6 @@ main > section { padding-left: max(16px, calc((100vw - 1160px) / 2)); padding-ri
 .legal ul { padding-left: 22px; }
 .legal li { margin: 6px 0; }
 .legal code { font-size: 14px; background: var(--bg-2); padding: 2px 6px; border-radius: 5px; overflow-wrap: anywhere; }
-.legal .eff { margin-top: 10px; font-style: italic; }
 
 /* Narrow screens */
 @media (max-width: 900px) {
