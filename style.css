@@ -94,7 +94,7 @@ p { margin: 0; text-wrap: pretty; }
 .nl { position: relative; display: inline-flex; align-items: center; gap: 8px; padding: 10px 14px; border-radius: 14px; color: var(--ink); text-decoration: none; font-size: 17px; font-weight: 700; transition: background-color .2s var(--ease-std), scale .3s var(--ease-spring), opacity .3s var(--ease-spring); }
 .nl svg { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; color: var(--ink-2); transition: transform .35s var(--ease-spring), color .2s; }
 .nl:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.nl .sym-mtn { overflow: visible; }
+.sym-mtn { overflow: visible; }   /* (the sun rises above the mountains' box) */
 .nav-sun { transition: transform .5s cubic-bezier(.22, 1, .36, 1); }
 .nl[href*="pricing"] svg { transform-origin: 30% 30%; }   /* the tag hangs from its hole */
 .nl[href*="faq"] svg { transform-origin: 25% 90%; }       /* the bubble grows from its tail */
