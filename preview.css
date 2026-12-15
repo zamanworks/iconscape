@@ -552,6 +552,7 @@ button.demo-apple:focus-visible { outline: 2px solid currentColor; outline-offse
 .ic-apps .app { fill: var(--accent); stroke: none; rotate: -9deg; transition: transform .5s cubic-bezier(.5, 0, .2, 1), rotate .5s ease; }
 .ic-apps .front { fill: var(--bg); }
 /* 2: Finder winks */
+.ic-finder .side { fill: currentColor; stroke: none; }   /* the dark half of the face, like Finder's; its eye and smile are cut out of it */
 .ic-finder .smile { transition: transform .35s cubic-bezier(.22, 1, .36, 1); }
 @keyframes wink { 0%, 100% { transform: none; } 30%, 55% { transform: scaleY(.12); } }
 /* 3: the Scenes mark: the sun rises behind the peaks */
