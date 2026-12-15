@@ -424,7 +424,7 @@ button.demo-apple:focus-visible { outline: 2px solid currentColor; outline-offse
 .alive-art { overflow: hidden; }
 .alive-art video { width: 100%; height: 100%; object-fit: cover; }
 /* Lock-screen ready: the live clock on Cloud Meadow, and the login at the bottom */
-.lockmock { --lk-tint: #f3fbe9; background: url(img/cards/lock.jpg) 50% 100% / cover;   /* bottom kept: the kite flyer sits in the lower-left corner */ display: flex; flex-direction: column; align-items: center; padding: 62px 16px 20px; color: #fff; text-shadow: 0 1px 8px rgba(0, 0, 0, .25); }
+.lockmock { --lk-tint: #f3fbe9; background: url(img/cards/lock.jpg?v=2) 50% 100% / cover;   /* bottom kept: the kite flyer sits in the lower-left corner */ display: flex; flex-direction: column; align-items: center; padding: 62px 16px 20px; color: #fff; text-shadow: 0 1px 8px rgba(0, 0, 0, .25); }
 .lc-time { margin-top: 6px; display: flex; flex-direction: column; align-items: center; }
 .lockmock .lk-date { font-size: 13px; font-weight: 600; color: var(--lk-tint); opacity: .9; }
 .lockmock .lk-clock { font-size: 50px; margin-top: 2px; }
