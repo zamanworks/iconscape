@@ -5,9 +5,9 @@
   const root = document.getElementById("demo");
   if (!root) return;
   const VW = 1470, VH = 956, STEP = 3;
-  const GX = 104, GY = 112, OX = 20, IW = 96, IH = 100;
-  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const nf = root.dataset.preset === "404";   // the 404 page: Lagoon only, with 4 0 4 for icons
+  const GX = 104, GY = 112, OX = nf ? 63 : 20, IW = 96, IH = 100;   // (the 404's grid is shifted so 4 0 4 sits dead center)
+  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   // ---------- Noise (same as the app's Math.swift) ----------
   const imul = Math.imul;
@@ -811,7 +811,7 @@
   let icons = [];                                   // {el, col, row, name, sel}
   // Icons start just under the menu bar. On a phone the bar keeps a readable height while the screen shrinks,
   // so it covers more of the virtual screen: start the grid below it there (laptop widths keep the usual 40).
-  const OY = (() => {
+  const OY = nf ? 92 : (() => {
     const wrap = root.parentElement, cs = getComputedStyle(wrap);
     const w = Math.max(stage.clientWidth, wrap.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)) || 900;
     return Math.max(40, Math.ceil(root.querySelector(".demo-bar").offsetHeight * VW / w) + 4);
@@ -1634,13 +1634,51 @@
   addEventListener("resize", () => { if (!menuHint.classList.contains("gone")) placeMenuHint(); });
 
   const clock = root.querySelector(".demo-clock"), lkClock = root.querySelector(".lk-clock"), lkDate = root.querySelector(".lk-date");
+  // The lock screen clock changes like the Mac's: only the digits that change move. The old one melts away in
+  // place, the new one rises into its slot and comes into focus. Ticks land on the minute.
+  const setClock = (lkClock, t) => {
+    if (!lkClock) return;
+    const chars = [...t], slots = [...lkClock.children];
+    if (slots.length !== chars.length) {
+      lkClock.replaceChildren(...chars.map(ch => { const s = document.createElement("span"), g = document.createElement("i"); g.textContent = ch; s.append(g); return s; }));
+      return;
+    }
+    const blur = parseFloat(getComputedStyle(lkClock).fontSize) * .12 + "px";
+    chars.forEach((ch, i) => {
+      const old = slots[i].lastElementChild;
+      if (old.textContent === ch) return;
+      const g = document.createElement("i"); g.textContent = ch; slots[i].append(g);
+      if (reduceMotion || document.hidden) { old.remove(); return; }
+      old.classList.add("out");
+      old.animate([{ opacity: 1, filter: "blur(0)" }, { opacity: 0, filter: `blur(${blur})` }], { duration: 420, easing: "cubic-bezier(.2,0,0,1)", fill: "forwards" }).onfinish = () => old.remove();
+      g.animate([{ opacity: 0, transform: "translateY(.3em) scale(.82)", filter: `blur(${blur})` }, { opacity: 1, transform: "none", filter: "blur(0)" }], { duration: 800, easing: "cubic-bezier(.22,1,.36,1)" });
+    });
+  };
   const tick = () => {
     const now = new Date(), t = now.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
     if (clock) clock.textContent = t;
-    if (lkClock) lkClock.textContent = t.replace(/\s*[ap]\.?m\.?$/i, "");
-    if (lkDate) lkDate.textContent = now.toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" });
+    const date = now.toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" });
+    // the demo's lock screen, and the lock-screen card further down the page
+    for (const c of [lkClock, ...document.querySelectorAll(".lockmock .lk-clock")]) setClock(c, t.replace(/\s*[ap]\.?m\.?$/i, ""));
+    for (const d of [lkDate, ...document.querySelectorAll(".lockmock .lk-date")]) if (d) d.textContent = date;
+    setTimeout(tick, 60000 - now.getSeconds() * 1000 - now.getMilliseconds() + 30);
   };
-  tick(); setInterval(tick, 20000);
+  tick();
+  // The Mac tints its lock screen clock with the wallpaper's own color, so it reads as part of the picture.
+  const tintLock = () => requestAnimationFrame(() => requestAnimationFrame(() => {
+    const src = root.querySelector(".demo-ground"); if (!src?.width) return;
+    const c = document.createElement("canvas"); c.width = c.height = 8;
+    const x = c.getContext("2d", { willReadFrequently: true });
+    try { x.drawImage(src, src.width * .3, 0, src.width * .4, src.height * .35, 0, 0, 8, 8); } catch { return; }
+    const d = x.getImageData(0, 0, 8, 8).data; let r = 0, g = 0, b = 0;
+    for (let i = 0; i < d.length; i += 4) { r += d[i]; g += d[i + 1]; b += d[i + 2]; }
+    const n = d.length / 4; r /= n * 255; g /= n * 255; b /= n * 255;
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, dl = mx - mn;
+    let h = 0; if (dl) h = mx === r ? ((g - b) / dl) % 6 : mx === g ? (b - r) / dl + 2 : (r - g) / dl + 4;
+    root.querySelector(".demo-lock")?.style.setProperty("--lk-tint", `hsl(${Math.round(h * 60 + 360) % 360} ${dl ? 90 : 0}% 88%)`);
+  }));
+
+  if (root.classList.contains("locked")) { tintLock(); setTimeout(tintLock, 1500); }
 
   // ---------- Lock screen ----------
   // Like the app with "Grow islands after unlocking" on, locking clears the islands from the scene, and they grow back
@@ -1661,8 +1699,8 @@
   // middle of the window and holds it there while it unlocks, so one big flick doesn't carry right past it.
   let locked = root.classList.contains("locked"), lockedByHand = false;
   const lockEl = root.querySelector(".demo-lock"), lkUser = root.querySelector(".lk-user");
-  const lkIcon = root.querySelector(".lk-avatar img"), barIcon = menuBtn.querySelector("img");
-  iconLayer.inert = locked;
+  const lkIcon = root.querySelector(".lk-avatar img"), barIcon = menuBtn.querySelector(".mb-glyph");
+  iconLayer.inert = locked; lockEl.inert = !locked;
   const within = el => { const r = el.getBoundingClientRect(), o = root.getBoundingClientRect(); return [r.left - o.left, r.top - o.top, r.width]; };
   function unlock() {
     if (!locked) return;
@@ -1673,22 +1711,38 @@
     if (!holding) setTimeout(stopHolding, 0);
     root.classList.remove("locked");
     setTimeout(() => { if (!locked && islandsAway) { islandsAway = false; startMorph([], [], icons.map(rect), true); } }, reduceMotion ? 0 : 700);   // once the window has mostly grown
-    if (reduceMotion) return;
+    if (reduceMotion || nf) return;   // (the 404 has no menu bar icon to land on)
     // The icon flies from the lock screen into the menu bar while the window grows, following both live.
     const ghost = lkIcon.cloneNode(); ghost.className = "lk-ghost"; root.appendChild(ghost);
     root.classList.add("flying");
     const t0 = performance.now() + 250, dur = 950;
     const step = now => {
       const p = Math.max(0, Math.min(1, (now - t0) / dur)), e = p < .5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
-      const [ax, ay, aw] = within(lkIcon), [bx, by, bw] = within(barIcon);
+      // It lands on the menu bar's mountains: it shrinks to their height, centered on them, and over the last
+      // stretch fades out as the mountains fade in, so the app turns into its menu bar icon.
+      const [ax, ay, aw] = within(lkIcon), [gx, gy, gw] = within(barIcon), gh = barIcon.getBoundingClientRect().height;
+      const bw = 15, bx = gx + gw / 2 - bw / 2, by = gy + gh / 2 - bw / 2;
       const arc = Math.sin(Math.PI * e) * aw * 0.6;      // a gentle lift on the way, rather than a straight line
+      const swap = Math.max(0, Math.min(1, (p - .72) / .28));
       ghost.style.width = ghost.style.height = (aw + (bw - aw) * e) + "px";
       ghost.style.transform = `translate(${ax + (bx - ax) * e}px, ${ay + (by - ay) * e - arc}px)`;
+      ghost.style.opacity = 1 - swap; barIcon.style.opacity = swap;
       if (p < 1) requestAnimationFrame(step);
-      else { ghost.remove(); root.classList.remove("flying"); }
+      else { ghost.remove(); barIcon.style.opacity = ""; root.classList.remove("flying"); popMenu(); }
     };
     requestAnimationFrame(step);
   }
+  // The first time the menu bar appears, the app's menu slides open by itself, so it's clear the menu bar is real
+  // and clickable. It stays open until a click elsewhere closes it, like a real menu.
+  let popped = nf;
+  function popMenu() {
+    if (popped || reduceMotion || locked || !panel.hidden) return;
+    popped = true;
+    setPanel(true);
+    panel.classList.add("intro");
+    panel.addEventListener("animationend", () => panel.classList.remove("intro"), { once: true });
+  }
+  if (!locked) new IntersectionObserver((es, o) => { if (es[0].intersectionRatio > .6) { o.disconnect(); setTimeout(popMenu, 700); } }, { threshold: .6 }).observe(root);
   function lock() {
     setPanel(false); select([]); hidePeek();
     locked = true; lockedByHand = true;
@@ -1696,10 +1750,12 @@
     root.classList.add("locked");
     clearIslands();
     wake();
+    tintLock();
   }
   // Clicking the lock screen centres the demo as it opens, as scrolling onto it does.
   lockEl.addEventListener("click", () => { if (locked && !reduceMotion && !touch) holdOnDemo(); unlock(); });
   root.querySelector("[data-act=lock]").addEventListener("click", lock);
+  root.querySelector("button.demo-apple")?.addEventListener("click", lock);   // the Apple menu locks the screen, as on a Mac
   // While it holds, the tail of the scroll that got here (trackpad momentum, a held-down key) is soaked up, but a new
   // push on the wheel or a fresh key press hands the page straight back. The wheel listener is in place (not passive)
   // from the start, because a gesture already under way can only be stopped if it was there when it began.

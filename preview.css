@@ -1,6 +1,7 @@
 /* ---------- Hero ---------- */
 .hero2 { text-align: center; padding-top: 72px; display: flex; flex-direction: column; align-items: center; }
-.hero2 .lede { margin: 22px auto 30px; max-width: 600px; }
+.hero2 .lede { margin: 18px auto 32px; max-width: 31em; font-size: clamp(19px, 2.1vw, 25px); font-weight: 680; line-height: 1.35; letter-spacing: -.01em;
+  color: color-mix(in srgb, var(--ink) 72%, var(--bg)); text-wrap: balance; }   /* the headline's subtitle, not body text */
 .hero2 .cta { justify-content: center; }
 
 /* ---------- Live demo ---------- */
@@ -8,7 +9,7 @@
 @media (prefers-color-scheme: dark) { :root { --demo-lift: rgba(0, 0, 0, .55); --demo-glow: 0 0 100px -16px rgba(239, 240, 241, .2); } }
 .demo-wrap { padding-top: 48px; }
 .demo {
-  --night: 0;
+  --night: 0; font-family: var(--mac-ui); font-weight: 400;   /* the pretend Mac keeps the Mac's own font and weights */
   position: relative; border-radius: 16px; overflow: hidden;
   box-shadow: 0 2px 6px var(--demo-lift), 0 12px 28px -10px var(--demo-lift), var(--demo-glow), var(--shadow);
   background: #45cad3; user-select: none; -webkit-user-select: none;
@@ -20,11 +21,15 @@
 }
 .demo-menus { display: flex; gap: 16px; }
 .demo-menus span { opacity: .85; }
+.demo-apple { display: inline-flex; align-items: center; padding: 0 2px; margin-right: 2px; border: 0; background: none; color: inherit; font: inherit; opacity: 1 !important; }
+.demo-apple svg { width: 13px; height: 15px; }
+button.demo-apple { cursor: pointer; border-radius: 4px; }
+button.demo-apple:focus-visible { outline: 2px solid currentColor; outline-offset: 1px; }
 .demo-status { display: flex; align-items: center; gap: 12px; }
 .demo-menu-btn { border: 0; background: none; padding: 3px 5px; border-radius: 5px; cursor: pointer; display: flex; }
 .demo-menu-btn[aria-expanded="true"] { background: rgba(0, 0, 0, .12); }
 @media (hover: hover) and (pointer: fine) { .demo-menu-btn:hover { background: rgba(0, 0, 0, .12); } }
-.demo-menu-btn img { border-radius: 4px; }
+.demo-menu-btn .mb-glyph { display: block; margin: 3px 1px; fill: currentColor; }
 .demo-clock { font-variant-numeric: tabular-nums; }
 
 .demo-stage { position: relative; width: 100%; aspect-ratio: 1470 / 956; }
@@ -77,31 +82,41 @@
 .demo.locked .demo-icons { opacity: 0; transition-delay: 0s; transition-duration: .3s; }
 .demo.locked .demo-hint { opacity: 0; animation: none; transition-delay: 0s; }   /* relocking hides it at once */
 .demo-hint:not(.gone) { transition-delay: 1.2s; }   /* after unlocking, once the icon has reached the menu bar */
-.demo.flying .demo-menu-btn img, .demo.flying .lk-avatar img { opacity: 0; }
+.demo.flying .demo-menu-btn .mb-glyph, .demo.flying .lk-avatar img { opacity: 0; }
 .demo-lock {
   position: absolute; inset: 0; z-index: 6; display: flex; flex-direction: column; align-items: center; justify-content: space-between;
-  padding: max(16px, 4.6cqw) 0 max(14px, 3.6cqw); color: #fff; text-shadow: 0 1px 3px rgba(0, 0, 0, .25), 0 1px 16px rgba(0, 0, 0, .3); cursor: pointer;
+  padding: max(16px, 4.6cqw) 0 max(14px, 3.6cqw); color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, .12), 0 2px 18px rgba(0, 0, 0, .16); cursor: pointer;
   background: linear-gradient(rgba(0, 0, 0, .1), transparent 28%, transparent 66%, rgba(0, 0, 0, .2));
   transition: opacity .45s ease;
 }
 .demo:not(.locked) .demo-lock { opacity: 0; pointer-events: none; }
 .lk-time { display: flex; flex-direction: column; align-items: center; transition: transform .6s cubic-bezier(.16, 1, .3, 1), opacity .4s; }
 .demo:not(.locked) .lk-time { transform: translateY(-30%); opacity: 0; }
-.lk-date { font-size: max(11px, 2.2cqw); font-weight: 600; opacity: .92; }
-.lk-clock { font-family: var(--rounded); font-size: max(44px, 12.5cqw); font-weight: 700; line-height: 1; letter-spacing: -.01em; opacity: .9; font-variant-numeric: tabular-nums; }
+.demo-lock { --lk-tint: #e6f6ff; }
+.lk-date { font-size: max(13px, 3cqw); font-weight: 600; line-height: 1.1; color: var(--lk-tint); opacity: .88; }
+/* Apple's own lock screen face where the Mac has it, our rounded face elsewhere */
+.lk-clock { display: inline-flex; font-family: "SF Soft Time", var(--rounded); font-size: max(44px, 13cqw); font-weight: 700; line-height: 1; letter-spacing: -.01em;
+  color: var(--lk-tint); opacity: .92; font-variant-numeric: tabular-nums; }
+.lk-clock span { position: relative; display: inline-grid; }
+.lk-clock i { grid-area: 1 / 1; font-style: normal; transform-origin: 50% 60%; }
+.lk-clock i.out { pointer-events: none; }
 .lk-user { all: unset; display: flex; flex-direction: column; align-items: center; gap: max(3px, .55cqw); cursor: pointer; border-radius: 12px; padding: 4px 10px; }
 .lk-user:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
-.lk-avatar { display: grid; place-items: center; width: max(40px, 6.6cqw); aspect-ratio: 1; border-radius: 50%; background: rgba(255, 255, 255, .26); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); box-shadow: 0 2px 12px rgba(0, 0, 0, .14); transition: transform .3s ease; }
-.lk-avatar img { width: 68%; height: auto; border-radius: 22%; }
+/* Like the Mac's own lock screen: the picture, then one quiet line. The app icon stands in for the user picture,
+   with only a soft shadow so it sits on the scene rather than on a badge. */
+.lk-avatar { display: grid; place-items: center; width: max(40px, 6.6cqw); aspect-ratio: 1; transition: transform .3s var(--ease-out, ease); }
+.lk-avatar img { width: 100%; height: auto; border-radius: 22%; filter: drop-shadow(0 3px 10px rgba(0, 0, 0, .28)); }
 @media (hover: hover) and (pointer: fine) { .lk-user:hover .lk-avatar { transform: scale(1.05); } }
-/* Name and hint sit on a dark frosted capsule: the island grows under the avatar, so bare white text lands on sand */
-.lk-tag { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: max(4px, .6cqw) max(12px, 1.8cqw) max(5px, .7cqw);
-  border-radius: 999px; background: rgba(0, 0, 0, .5); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); text-shadow: none; }
-.lk-user b { font-size: max(12px, 1.7cqw); font-weight: 600; }
-.lk-hint { font-size: max(11px, 1.3cqw); }
+/* The hint glints now and then, a light passing over the words */
+.lk-hint { font-size: max(12px, 1.6cqw); font-weight: 600; color: transparent; filter: drop-shadow(0 1px 5px rgba(0, 0, 0, .35));
+  background: linear-gradient(100deg, transparent 35%, #fff 50%, transparent 65%) 150% 0 / 250% 100% no-repeat, rgba(255, 255, 255, .78);
+  -webkit-background-clip: text; background-clip: text; animation: lk-glint 3.2s cubic-bezier(.45, 0, .55, 1) 1.2s infinite; }
+@keyframes lk-glint { 0% { background-position: 150% 0, 0 0; } 55%, 100% { background-position: -50% 0, 0 0; } }
+.demo:not(.locked) .lk-hint { animation: none; }
 .lk-ghost { position: absolute; left: 0; top: 0; z-index: 7; border-radius: 22%; pointer-events: none; will-change: transform; }
 @media (prefers-reduced-motion: reduce) {
   .demo, .demo-bar, .demo-icons, .demo-lock, .lk-time { transition: none; }
+  .lk-hint { animation: none; background: none; color: rgba(255, 255, 255, .85); }
 }
 
 .demo-hint {
@@ -119,9 +134,12 @@
 @keyframes nudge-up { 50% { transform: translateY(-5px); } }
 
 .demo-panel {
-  position: absolute; z-index: 6; top: 6px; right: 70px; width: 250px; padding: 10px; border-radius: 12px;
-  background: rgba(246, 244, 240, .9); color: #1d1b18; backdrop-filter: blur(24px) saturate(1.6); -webkit-backdrop-filter: blur(24px) saturate(1.6);
-  box-shadow: 0 18px 40px -12px rgba(0, 0, 0, .45), 0 0 0 .5px rgba(0, 0, 0, .15); font-size: 13px;
+  position: absolute; z-index: 6; top: 6px; right: 70px; width: 250px; padding: 10px; border-radius: 13px;
+  /* The app's menu is Liquid Glass with a light white tint (MenuPanel.panelTint): the desktop shows through, frosted
+     and brightened, with a bright rim where the glass catches the light */
+  background: linear-gradient(rgba(255, 255, 255, .62), rgba(250, 250, 250, .5)); color: #1d1b18;
+  backdrop-filter: blur(24px) saturate(1.35) brightness(1.06); -webkit-backdrop-filter: blur(24px) saturate(1.35) brightness(1.06);
+  box-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .7), inset 0 1px 1px rgba(255, 255, 255, .55), 0 0 0 .5px rgba(0, 0, 0, .12), 0 16px 40px -12px rgba(0, 0, 0, .4); font-size: 13px;
 }
 .dp-head { display: flex; align-items: center; gap: 8px; padding: 2px 4px 8px; border-bottom: 1px solid rgba(0, 0, 0, .1); }
 .dp-head img { border-radius: 5px; }
@@ -143,91 +161,35 @@
 .dp-item { display: block; width: 100%; text-align: left; border: 0; background: none; font: inherit; padding: 6px 6px; border-radius: 6px; cursor: pointer; color: inherit; }
 @media (hover: hover) and (pointer: fine) { .dp-item:hover { background: #0d7f96; color: #fff; } }
 .dp-note { color: #8a8378; font-size: 11.5px; padding: 8px 6px 2px; border-top: 1px solid rgba(0, 0, 0, .1); margin-top: 6px; }
-.demo-caption { text-align: center; color: var(--ink-2); font-size: 15px; margin-top: 16px; }
-.demo-caption img { display: inline; vertical-align: -2px; border-radius: 3px; }
+/* Under the demo: one faint line, with a cursor that drags a file on hover */
+.demo-try { display: flex; width: fit-content; align-items: center; gap: 7px; margin: 16px auto 0; padding: 8px 12px; font-size: 15.5px; font-weight: 700;
+  color: color-mix(in srgb, var(--ink) 40%, transparent); cursor: default; user-select: none; transition: color .25s ease; }
+.demo-try svg { width: 19px; height: 19px; overflow: visible; }
+.demo-try .try-file { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
+.demo-try .try-cur { fill: currentColor; }
+.demo-try path { transition: transform .45s cubic-bezier(.22, 1, .36, 1); }
+@media (hover: hover) and (pointer: fine) {
+  .demo-try:hover { color: color-mix(in srgb, var(--ink) 62%, transparent); }
+  .demo-try:hover path { transform: translate(-3px, -3px); }
+}
 
 /* ---------- How it works ---------- */
-.how { display: grid; grid-template-columns: repeat(3, 1fr); gap: 40px; padding-top: 72px; }
-.how-card { border-top: 1px solid var(--line); padding-top: 24px; }
-.how-card b { display: block; color: var(--accent-text); font-size: 16px; font-weight: 600; margin-bottom: 8px; }
-.how-card b::before { content: "Step "; }
-.how-card h3 { font-size: 21px; }
-.how-card p { color: var(--ink-2); margin-top: 8px; font-size: 17px; }
+.how { display: grid; grid-template-columns: repeat(3, 1fr); gap: 40px; padding-top: 80px; text-align: center; }
+.how-card { display: flex; flex-direction: column; align-items: center; }
+.how-card h3 { font-size: 25px; font-weight: 800; letter-spacing: -.015em; text-wrap: balance; }
+.how-card p { color: var(--ink-2); margin-top: 8px; font-size: 16px; max-width: 26ch; text-wrap: balance; }
 
-/* ---------- Bento ---------- */
-.bento {
-  display: grid; gap: 16px; grid-template-columns: repeat(4, 1fr); grid-auto-rows: minmax(210px, auto);
-  grid-template-areas: "shape shape sun sun" "shape shape light priv" "disp disp lock alive";
-}
-.tile {
-  position: relative; overflow: hidden; border-radius: 22px; background: var(--card); border: 1px solid var(--line);
-  display: flex; flex-direction: column; justify-content: flex-end; padding: 22px; min-height: 210px;
-}
-.tile h3 { font-size: clamp(22px, 2.2vw, 30px); font-weight: 800; letter-spacing: -.03em; line-height: 1.05; }
-.tile p { color: var(--ink-2); margin-top: 8px; font-size: 15px; line-height: 1.45; }
-.t-copy { position: relative; z-index: 1; }
-.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; position: relative; z-index: 1; }
-.chips span { font-size: 12.5px; font-weight: 600; padding: 5px 11px; border-radius: 999px; background: var(--bg-2); color: var(--ink); border: 1px solid var(--line); }
-
-.t-shape { grid-area: shape; padding: 0; justify-content: flex-start; }
-.t-shape .t-art { flex: 1; min-height: 260px; background: url(img/lagoon.jpg) 0% 8% / 190% auto; }
-.t-shape .t-copy { padding: 22px; }
-.t-sun { grid-area: sun; padding: 0; flex-direction: row; align-items: stretch; }
-.t-sun .t-copy { padding: 22px; align-self: flex-end; flex: 1; }
-.t-split { position: relative; flex: 1.15; min-height: 210px; --cut: 55%; }
-.split-day, .split-night { position: absolute; inset: 0; background: url(img/metro.jpg) 60% 40% / 230% auto; }
-.split-night { background-image: url(img/metro-night.jpg); clip-path: inset(0 0 0 var(--cut)); }
-.t-split::after { content: ""; position: absolute; top: 0; bottom: 0; left: var(--cut); width: 2px; background: #fff; box-shadow: 0 0 8px rgba(0, 0, 0, .4); pointer-events: none; }
-.t-split input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: ew-resize; margin: 0; }
-.t-light { grid-area: light; }
-.t-priv { grid-area: priv; justify-content: space-between; }
-.t-priv::before { content: ""; width: 34px; height: 34px; background: var(--ink); opacity: .85;
-  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7 10V7a5 5 0 0 1 10 0v3h1a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2zm2 0h6V7a3 3 0 0 0-6 0z'/%3E%3C/svg%3E") center / contain no-repeat;
-          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7 10V7a5 5 0 0 1 10 0v3h1a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2zm2 0h6V7a3 3 0 0 0-6 0z'/%3E%3C/svg%3E") center / contain no-repeat; }
-.t-disp { grid-area: disp; flex-direction: row; align-items: center; gap: 26px; }
-.t-disp .t-copy { flex: 1; }
-.screens { position: relative; flex: 1.2; align-self: stretch; min-height: 170px; }
-.scr { position: absolute; bottom: 12%; border-radius: 6px; border: 4px solid #22262a; background: url(img/forest.jpg) center / cover; box-shadow: 0 10px 20px -10px rgba(0, 0, 0, .5); }
-.scr.a { left: 0; width: 62%; aspect-ratio: 16 / 10.4; background-position: 30% 50%; }
-.scr.b { right: 0; width: 40%; aspect-ratio: 16 / 11; background-position: 90% 50%; }
-.t-lock { grid-area: lock; padding: 0; }
-.lockmock { flex: 1; min-height: 120px; background: url(img/meadow.jpg) 40% 30% / 260% auto; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #fff; text-shadow: 0 1px 8px rgba(0, 0, 0, .3); }
-.lk-time { font-size: 40px; font-weight: 700; letter-spacing: -.02em; line-height: 1; font-family: var(--rounded); }
-.lk-date { font-size: 13px; font-weight: 600; opacity: .9; margin-top: 4px; }
-.t-lock .t-copy { padding: 18px 22px 22px; }
-.t-alive { grid-area: alive; }
-.t-alive { padding: 0; flex-direction: column-reverse; }
-.alive-art { flex: 1; min-height: 110px; background: url(img/slopes.jpg) 62% 38% / 330% auto; }
-.t-alive .t-copy { padding: 18px 22px 22px; }
 @media (prefers-reduced-motion: reduce) { .demo-hint { animation: none; } }
 
 @media (max-width: 900px) {
-  .bento { grid-template-columns: 1fr 1fr; grid-template-areas: "shape shape" "sun sun" "light priv" "disp disp" "lock alive"; }
-  .demo-menus span { display: none; }
+  .demo-menus span:not(.demo-apple) { display: none; }
 }
 @media (max-width: 640px) {
   .label { font-size: 9px; }   /* the desktop-scaled 7px is unreadable on a phone */
   .how { grid-template-columns: 1fr; gap: 28px; }
-  .bento { grid-template-columns: 1fr; grid-template-areas: "shape" "sun" "light" "priv" "disp" "lock" "alive"; }
-  .t-sun, .t-disp { flex-direction: column; align-items: stretch; }
   .demo-panel { right: 8px; width: min(250px, 80%); }
   .demo-bar { height: 22px; font-size: 11px; }
 }
-
-/* ---------- Button hover: the icon blurs away, the label slides over, an arrow arrives ---------- */
-.swap { display: inline-flex; align-items: center; }
-.swap-lead, .swap-trail { display: inline-flex; flex: none; overflow: hidden; }
-.swap svg { width: 1.05em; height: 1.05em; flex: none; }
-.swap-lead, .swap-trail {
-  transition: width .38s cubic-bezier(.3, .7, .2, 1), margin .38s cubic-bezier(.3, .7, .2, 1), opacity .28s ease, filter .32s ease, transform .38s cubic-bezier(.3, .7, .2, 1);
-}
-.swap-lead { width: 1.05em; margin-right: .5em; }
-.swap-trail { width: 0; margin-left: 0; opacity: 0; filter: blur(4px); transform: translateX(-8px); }
-.swap:focus-visible .swap-lead { width: 0; margin-right: 0; opacity: 0; filter: blur(4px); transform: translateX(-8px); }
-@media (hover: hover) and (pointer: fine) { .swap:hover .swap-lead { width: 0; margin-right: 0; opacity: 0; filter: blur(4px); transform: translateX(-8px); } }
-.swap:focus-visible .swap-trail { width: 1.05em; margin-left: .5em; opacity: 1; filter: blur(0); transform: none; }
-@media (hover: hover) and (pointer: fine) { .swap:hover .swap-trail { width: 1.05em; margin-left: .5em; opacity: 1; filter: blur(0); transform: none; } }
-@media (prefers-reduced-motion: reduce) { .swap-lead, .swap-trail { transition: none; } }
 
 /* Downloads closed until launch */
 .btn.soon { cursor: default; }
@@ -250,8 +212,6 @@
 .more-art svg { width: 24px; height: 24px; }
 
 /* Feature tiles and step cards lift on hover */
-.tile { transition: transform .25s ease, box-shadow .25s ease; }
-@media (hover: hover) and (pointer: fine) { .tile:hover { transform: translateY(-3px); box-shadow: var(--shadow); } }
 
 /* Pieces of each section rise in as they scroll into view (only when the script runs and motion is welcome) */
 .reveal .rv { transition: opacity .9s cubic-bezier(.16, 1, .3, 1), transform .9s cubic-bezier(.16, 1, .3, 1); transition-delay: calc(var(--i, 0) * 60ms); }
@@ -259,8 +219,10 @@
 
 /* "landscaped." on its strip of meadow */
 .grassy { position: relative; display: inline-block; }
-.grassy .word { position: relative; z-index: 1; display: inline-block; }
-.grass { position: absolute; left: -3%; width: 106%; height: .5em; bottom: -.1em; overflow: visible; pointer-events: none; }
+/* The word is planted: cut off at the turf line (as the footer's letters are cut by the sand), with the blades
+   growing up over the cut */
+.grassy .word { position: relative; z-index: 1; display: inline-block; clip-path: inset(-.4em -.2em .155em -.2em); }
+.grass { position: absolute; left: -3%; width: 106%; height: .5em; bottom: .07em;   /* the turf line sits at the baseline */ overflow: visible; pointer-events: none; }
 .grass-front { z-index: 2; }
 .grass .tuft, .grass .bloom, .grass .ground { transform-box: fill-box; }
 .grass .tuft { transform-origin: 50% 100%; }
@@ -284,10 +246,6 @@
   .grass .ground { animation: spread .6s cubic-bezier(.16, 1, .3, 1) .2s both; }
   .grass .tuft { animation: sprout .7s cubic-bezier(.3, 1.4, .6, 1) var(--d) both; }
   .grass .bloom { animation: pop .45s cubic-bezier(.3, 1.6, .6, 1) var(--d) both; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .tile { transition: none; }
-  .tile:hover { transform: none; }
 }
 
 /* Double-click reminder beside a demo icon */
@@ -365,13 +323,269 @@
 .lk-user:active .lk-avatar { transform: scale(.95); transition-duration: .1s; }
 
 /* The footer: the name standing in the sea at sunset (footer.js), turning to night as the page ends. */
-.horizon { position: relative; margin-top: 110px; height: clamp(440px, 56vw, 820px); overflow: hidden; background: #3a5fa0; }
+.horizon { position: relative; margin-top: 110px; height: clamp(330px, 56vw, 820px); overflow: hidden; background: #3a5fa0; }
 .horizon canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .hz-links {
   position: absolute; inset: 0 0 auto 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 28px;
-  padding: clamp(20px, 3.2vw, 40px) 20px 0; font-size: 15px; font-weight: 600;
+  padding: clamp(20px, 3.2vw, 40px) 20px 0; font-size: 15px; font-weight: 700;
 }
 .hz-links a { color: rgba(255, 255, 255, .88); text-decoration: none; text-shadow: 0 1px 8px rgba(10, 20, 50, .45); padding: 4px 2px; }
 @media (hover: hover) and (pointer: fine) { .hz-links a:hover { color: #fff; } }
 .horizon + .foot { margin-top: 0; border-top: 0; }
 @media (max-width: 600px) { .hz-links { gap: 6px 18px; font-size: 14px; } }
+
+/* Big screens: the hero and demo grow with the window instead of stopping at laptop size */
+@media (min-width: 1500px) {
+  .hero2 h1 { font-size: min(6.2vw, 118px); }
+  .hero2 .lede { font-size: 27px; }
+  .demo.locked { max-width: min(46vw, 880px); }
+  main > section.demo-wrap { padding-left: max(16px, calc((100vw - 1280px) / 2)); padding-right: max(16px, calc((100vw - 1280px) / 2)); }
+}
+
+/* ---------- Feature cards ----------
+   Flush cards, no borders, no lifting. One short line at the top: the lead-in dark, the rest gray, same size and
+   weight. The pictures are mostly still; the parts that would move on a Mac (a menu, a reading, a color) are real
+   and work the way they do there. */
+.bento { display: grid; gap: 14px; grid-template-columns: repeat(4, 1fr); grid-template-rows: 250px 250px 280px 440px;
+  grid-template-areas: "shape shape sun sun" "shape shape light light" "alive priv lock disp" "mini mini map map"; }
+.tile { position: relative; overflow: hidden; isolation: isolate; border-radius: 26px; background: var(--card); padding: 24px;
+  display: flex; flex-direction: column; justify-content: space-between; }
+.t-shape { grid-area: shape; } .t-sun { grid-area: sun; } .t-light { grid-area: light; } .t-priv { grid-area: priv; }
+.t-alive { grid-area: alive; } .t-lock { grid-area: lock; } .t-disp { grid-area: disp; } .t-mini { grid-area: mini; } .t-map { grid-area: map; }
+.tile { user-select: none; -webkit-user-select: none; }
+.tile img, .tile video { -webkit-user-drag: none; user-drag: none; }
+.t-text { user-select: text; -webkit-user-select: text; order: -1; position: relative; z-index: 2; max-width: 23em; font-size: 20px; line-height: 1.2; font-weight: 650; letter-spacing: -.01em;
+  color: var(--ink-2); text-wrap: pretty; }
+.t-text strong { color: var(--ink); font-weight: inherit; }
+/* on a picture: white words over a soft shade that fades down from the top */
+.t-img { padding: 0; background: #1c2126; }
+.t-img > :not(.t-text) { position: absolute; inset: 0; }
+.t-img .t-text { position: absolute; top: 0; left: 0; right: 0; max-width: none; padding: 24px max(24px, calc(100% - 500px)) 14px 24px;
+  color: rgba(255, 255, 255, .78); text-shadow: 0 1px 10px rgba(0, 0, 0, .2); }
+.t-img .t-text strong { color: #fff; }
+.t-img .t-text::before { content: ""; position: absolute; inset: 0 0 -34px; z-index: -1; pointer-events: none; background: rgba(12, 16, 22, .16); backdrop-filter: blur(40px) saturate(1.2); -webkit-backdrop-filter: blur(40px) saturate(1.2); -webkit-mask-image: linear-gradient(#000 calc(100% - 56px), transparent); mask-image: linear-gradient(#000 calc(100% - 56px), transparent); }
+/* a second, gentler blur that reaches further down and fades out slowly, so the frost feathers into the picture
+   instead of stopping on a line */
+.t-img .t-text::after { content: ""; position: absolute; inset: 0 0 -84px; z-index: -2; pointer-events: none; backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px); -webkit-mask-image: linear-gradient(#000 calc(100% - 130px), transparent); mask-image: linear-gradient(#000 calc(100% - 130px), transparent); }
+/* lighter where the picture itself is the point: Metro's streets and the map; none on the lock screen */
+.t-sun .t-text::before, .t-map .t-text::before { background: rgba(12, 16, 22, .22); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+.t-lock .t-text::before, .t-lock .t-text::after { content: none; }
+
+.t-media { width: 100%; height: 100%; object-fit: cover; }
+.t-shape { padding: 0; background: #1c2126; justify-content: flex-end; }
+/* Shape-shifting, built like a music player's skip card: the scene fills the card, the words sit at the bottom
+   under a blur that deepens toward the edge (six passes, 1 to 32 px), with a shade tuned to each scene */
+.shape-art { position: absolute; inset: 0; z-index: 0; }
+.shape-art video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; visibility: hidden; }
+.shape-art video.prev { visibility: visible; }
+.shape-art video.on { visibility: visible; z-index: 1; }
+.sk-content { --reach: 110px; position: relative; z-index: 1; padding: 0 28px 28px; }
+.sk-blur i, .sk-dim { position: absolute; inset-inline: 0; top: calc(-1 * var(--reach) - 64px); bottom: 0; pointer-events: none; }
+.sk-blur i { --a: calc(64px + var(--reach) * var(--k) / 6); --r: calc(var(--reach) / 6);
+  -webkit-mask-image: linear-gradient(transparent var(--a), rgba(0, 0, 0, .16) calc(var(--a) + var(--r) * .25), rgba(0, 0, 0, .5) calc(var(--a) + var(--r) * .5), rgba(0, 0, 0, .84) calc(var(--a) + var(--r) * .75), #000 calc(var(--a) + var(--r)));
+  mask-image: linear-gradient(transparent var(--a), rgba(0, 0, 0, .16) calc(var(--a) + var(--r) * .25), rgba(0, 0, 0, .5) calc(var(--a) + var(--r) * .5), rgba(0, 0, 0, .84) calc(var(--a) + var(--r) * .75), #000 calc(var(--a) + var(--r))); }
+.sk-blur i:nth-child(1) { --k: 0; backdrop-filter: blur(1px); -webkit-backdrop-filter: blur(1px); }
+.sk-blur i:nth-child(2) { --k: 1; backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px); }
+.sk-blur i:nth-child(3) { --k: 2; backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
+.sk-blur i:nth-child(4) { --k: 3; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+.sk-blur i:nth-child(5) { --k: 4; backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); }
+.sk-blur i:nth-child(6) { --k: 5; backdrop-filter: blur(32px); -webkit-backdrop-filter: blur(32px); }
+.sk-dim { transition: backdrop-filter .7s ease, -webkit-backdrop-filter .7s ease;
+  -webkit-mask-image: linear-gradient(transparent 64px, rgba(0, 0, 0, .16) calc(64px + var(--reach) * .25), rgba(0, 0, 0, .5) calc(64px + var(--reach) * .5), rgba(0, 0, 0, .84) calc(64px + var(--reach) * .75), #000 calc(64px + var(--reach)));
+  mask-image: linear-gradient(transparent 64px, rgba(0, 0, 0, .16) calc(64px + var(--reach) * .25), rgba(0, 0, 0, .5) calc(64px + var(--reach) * .5), rgba(0, 0, 0, .84) calc(64px + var(--reach) * .75), #000 calc(64px + var(--reach))); }
+.t-shape .t-text { color: rgba(255, 255, 255, .8); }
+.t-shape .t-text strong { color: #fff; }
+.sk-song { position: relative; margin-top: 16px; font-size: 30px; line-height: 1.23; letter-spacing: .007em; color: #fff; }
+.sk-line { display: grid; margin: -.2em -.16em; padding: .2em .16em;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 .16em, #000 calc(100% - .16em), transparent); mask-image: linear-gradient(to right, transparent, #000 .16em, #000 calc(100% - .16em), transparent); }
+.sk-line span { grid-area: 1 / 1; justify-self: start; max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.sk-title { font-weight: 750; }
+.sk-sub { margin-top: .1em; font-size: .6em; font-weight: 500; color: rgba(255, 255, 255, .82); }
+/* Pop-outs drawn like the app's own menu: Liquid Glass with a light tint (MenuPanel.panelTint), the menu's segmented
+   control and pop-up button */
+.glass-pop { position: absolute; z-index: 3; padding: 9px 10px 10px; border-radius: 13px; font-family: var(--mac-ui); font-weight: 400; color: #1d1b18;
+  background: linear-gradient(rgba(255, 255, 255, .64), rgba(250, 250, 250, .52));
+  backdrop-filter: blur(24px) saturate(1.35) brightness(1.06); -webkit-backdrop-filter: blur(24px) saturate(1.35) brightness(1.06);
+  box-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .7), inset 0 1px 1px rgba(255, 255, 255, .55), 0 0 0 .5px rgba(0, 0, 0, .12), 0 16px 40px -12px rgba(0, 0, 0, .45); }
+.gp-label { font-size: 11.5px; font-weight: 600; color: #6f6a62; padding: 0 2px 6px; }
+.mseg { display: flex; gap: 2px; padding: 2px; border-radius: 8px; background: rgba(0, 0, 0, .07); }
+.mseg button { all: unset; flex: 1; text-align: center; padding: 4px 11px; border-radius: 6px; font-size: 12px; color: #4f4a43; cursor: pointer; transition: background-color .15s ease; }
+.mseg button.on { background: #fff; color: #1d1b18; font-weight: 600; box-shadow: 0 1px 2px rgba(0, 0, 0, .14), 0 0 0 .5px rgba(0, 0, 0, .06); }
+@media (hover: hover) and (pointer: fine) { .mseg button:not(.on):hover { background: rgba(0, 0, 0, .06); } }
+.mseg button:focus-visible, .popup:focus-visible { outline: 2px solid #1d94aa; outline-offset: 1px; }
+/* Sun-synced: Metro by day, at golden hour, and at night */
+.sun-scene img, .map-stack img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; }
+.sun-scene img { object-position: 50% 50%; transition: opacity .7s ease; }
+.sun-scene img.on { opacity: 1; }
+.sun-pop { right: 22px; bottom: 22px; }
+/* Alive: in close on Blossom Pond, where the koi swim */
+.alive-art { overflow: hidden; }
+.alive-art video { width: 100%; height: 100%; object-fit: cover; }
+/* Lock-screen ready: the live clock on Cloud Meadow, and the login at the bottom */
+.lockmock { --lk-tint: #f3fbe9; background: url(img/cards/lock.jpg) 50% 100% / cover;   /* bottom kept: the kite flyer sits in the lower-left corner */ display: flex; flex-direction: column; align-items: center; padding: 62px 16px 20px; color: #fff; text-shadow: 0 1px 8px rgba(0, 0, 0, .25); }
+.lc-time { margin-top: 6px; display: flex; flex-direction: column; align-items: center; }
+.lockmock .lk-date { font-size: 13px; font-weight: 600; color: var(--lk-tint); opacity: .9; }
+.lockmock .lk-clock { font-size: 50px; margin-top: 2px; }
+.lk-login { margin-top: auto; display: flex; flex-direction: column; align-items: center; gap: 9px; }
+.lc-avatar { width: 38px; height: 38px; border-radius: 50%; background: linear-gradient(#b9c0c8, #8d959f); display: grid; place-items: center; box-shadow: 0 2px 8px rgba(0, 0, 0, .2); }
+.lc-avatar svg { width: 24px; height: 24px; fill: none; stroke: #fff; stroke-width: 1.8; stroke-linecap: round; }
+.lc-avatar circle { fill: #fff; stroke: none; }
+.lk-pass { width: 128px; height: 24px; box-sizing: border-box; padding: 0 12px; border: 0; border-radius: 999px; font: 12px var(--mac-ui); color: #fff; text-align: center;
+  background: rgba(255, 255, 255, .26); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); -webkit-text-security: disc; outline: none; caret-color: #fff; }
+.lk-pass::placeholder { color: rgba(255, 255, 255, .85); }
+.lk-pass:focus { background: rgba(255, 255, 255, .34); }
+.lk-pass.shake { animation: shake .42s cubic-bezier(.36, .07, .19, .97); }
+@keyframes shake { 15%, 55% { translate: -7px; } 35%, 75% { translate: 7px; } 90% { translate: -2px; } }
+/* Every display: one scene across both screens; on hover it glides from one to the other, so it's plainly one picture */
+.screens { position: relative; flex: 1; margin: -4px -4px 14px; container-type: inline-size; }
+.scr { position: absolute; bottom: 8%; overflow: hidden; border-radius: 6px; border: 4px solid #22262a; background: #22262a; box-shadow: 0 10px 20px -10px rgba(0, 0, 0, .5); }
+.scr.a { left: 0; width: 58%; aspect-ratio: 16 / 10.4; } .scr.b { left: 61%; width: 39%; aspect-ratio: 16 / 11; }
+.scr i { position: absolute; top: 0; bottom: 0; width: 160cqw; background: url(img/cards/displays.jpg) 0 50% / cover; will-change: transform; backface-visibility: hidden; transition: transform 1.1s cubic-bezier(.22, 1, .36, 1); }
+.scr.a i { left: 0; } .scr.b i { left: calc(-61cqw - 4px); }
+@media (hover: hover) and (pointer: fine) { .t-disp:hover .scr i { transform: translateX(-58cqw); transition: transform 1.6s cubic-bezier(.45, 0, .2, 1); } }
+/* Mac windows drawn in the system font, 1:1 with the real ones (window corners, controls, and colors measured from them) */
+.am-win, .sw-win { position: absolute; font-family: var(--mac-ui); font-weight: 400; color: #262626; border-radius: 12px 0 0 0; overflow: hidden;
+  box-shadow: 0 0 0 .5px rgba(0, 0, 0, .28), 0 18px 50px -10px rgba(0, 0, 0, .45); -webkit-font-smoothing: antialiased; cursor: default; user-select: none; }
+/* Featherweight: Iconscape's row in Activity Monitor, over a night desktop */
+.am-art { background: url(img/cards/featherweight.jpg) 30% 40% / cover; }
+.am-win { left: 24px; top: 92px; width: 720px; bottom: -40px; background: #fff; }
+.am-bar { display: flex; align-items: center; gap: 22px; height: 52px; padding: 0 18px; }
+.am-lights { display: flex; gap: 8px; }
+.am-lights i { width: 12px; height: 12px; border-radius: 50%; background: #ff5f57; box-shadow: inset 0 0 0 .5px rgba(0, 0, 0, .12); display: grid; place-items: center; }
+.am-lights i:nth-child(2) { background: #febc2e; } .am-lights i:nth-child(3) { background: #28c840; }
+.am-lights svg { width: 12px; height: 12px; fill: none; stroke: rgba(0, 0, 0, .55); stroke-width: 1.3; stroke-linecap: round; opacity: 0; }
+.am-lights .fill { fill: rgba(0, 0, 0, .55); stroke: none; }
+.am-lights:hover svg { opacity: 1; }
+.am-title { display: flex; flex-direction: column; line-height: 1.2; }
+.am-title b { font-size: 13px; font-weight: 700; } .am-title small { font-size: 11px; color: #8a8a8a; }
+.am-row { display: grid; grid-template-columns: 210px 90px 100px 80px; align-items: center; height: 24px; padding: 0 18px; font-size: 13px;
+  font-variant-numeric: tabular-nums; }
+.am-row:nth-child(odd of .am-row) { background: #f4f5f5; }
+.am-row > :not(:first-child) { text-align: right; }
+.am-head { height: 28px; font-size: 11.5px; font-weight: 600; color: #444; background: #fff !important; border-bottom: 1px solid #e5e5e5; }
+.am-head > * { padding-right: 10px; border-right: 1px solid #e5e5e5; }
+.am-sort { display: flex; justify-content: flex-end; align-items: center; gap: 3px; }
+.am-sort svg { width: 10px; height: 10px; fill: none; stroke: #555; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+.am-app > * { padding-right: 10px; } .am-app > span:first-child { display: flex; align-items: center; gap: 6px; }
+.am-win.picked .am-app { background: #0a64d6; color: #fff; }
+/* Minimal: Arcs' own Settings page over its own desktop */
+.sw-desk img, .sw-prev img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .35s ease; }
+.sw-desk img.on, .sw-prev img.on { opacity: 1; }
+.sw-desk { position: absolute; inset: 0; }
+.sw-win { left: 24px; right: 24px; top: 96px; bottom: -30px; border-radius: 12px 12px 0 0; background: #e9e9e9; padding: 16px 22px 0; }
+.sw-head { display: flex; align-items: center; gap: 12px; height: 46px; margin: 0 -22px 14px; padding: 0 22px 10px; border-bottom: 1px solid #dedede; }
+.sw-back { width: 26px; height: 26px; border-radius: 50%; background: #fafafa; box-shadow: 0 0 0 .5px rgba(0, 0, 0, .14), 0 1px 2px rgba(0, 0, 0, .08); display: grid; place-items: center; }
+.sw-back svg { width: 12px; height: 12px; fill: none; stroke: #2c2c2c; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.sw-ttl { flex: 1; display: flex; flex-direction: column; line-height: 1.2; }
+.sw-ttl b { font-size: 21px; font-weight: 700; color: #2c2c2c; letter-spacing: -.01em; } .sw-ttl small { font-size: 12px; color: #838383; }
+.sw-use { padding: 6px 14px; border-radius: 8px; background: #1d94aa; color: #fff; font-size: 13px; font-weight: 600; }
+.sw-prev { position: relative; height: 150px; border-radius: 10px; overflow: hidden; box-shadow: 0 0 0 .5px rgba(0, 0, 0, .12); }
+.sw-group { margin-top: 12px; background: #fcfcfc; border-radius: 10px; box-shadow: 0 0 0 .5px rgba(0, 0, 0, .1); padding: 0 14px 10px; }
+.sw-label { display: flex; align-items: center; gap: 10px; height: 38px; font-size: 13px; font-weight: 600; color: #2c2c2c; border-bottom: 1px solid #e3e3e3; margin-bottom: 10px; }
+.sw-label svg { width: 18px; height: 18px; fill: none; stroke: #1d94aa; stroke-width: 1.4; }
+.sw-label svg circle { fill: #1d94aa; stroke: none; }
+.sw-circles { display: flex; gap: 8px; }
+.sw-circles button { all: unset; width: 60px; display: flex; flex-direction: column; align-items: center; gap: 5px; cursor: pointer; }
+.sw-circles i { width: 30px; height: 30px; padding: 3px; border-radius: 50%; background: linear-gradient(135deg, var(--a), var(--b)) content-box;
+  box-shadow: inset 0 0 0 2px transparent; transition: box-shadow .15s ease; }
+.sw-circles span { font-size: 10px; color: #8e8e8e; }
+.sw-circles .on i { box-shadow: inset 0 0 0 2px #1d94aa; } .sw-circles .on span { color: #2c2c2c; }
+.sw-circles button:active i { filter: brightness(.85); }
+.sw-circles button:focus-visible i { outline: 2px solid #1d94aa; outline-offset: 2px; }
+/* Your neighborhood: Map's Style pop-up; a new style grows in from under the icons, as the app redraws */
+.map-stack img { object-position: 44% 50%; }
+.map-stack img.on, .map-stack img.under { opacity: 1; }
+@property --r { syntax: "<percentage>"; inherits: false; initial-value: 150%; }
+@keyframes grow-in { 0% { --r: 0%; animation-timing-function: cubic-bezier(.3, 0, .6, 1); } 30% { --r: 24%; animation-timing-function: cubic-bezier(.35, .3, .3, 1); } 100% { --r: 160%; } }
+.map-stack img.grow { z-index: 1; animation: grow-in 1.41s linear;
+  -webkit-mask-image: radial-gradient(circle at 9% 30%, #000 calc(var(--r) - 6%), transparent var(--r)); mask-image: radial-gradient(circle at 9% 30%, #000 calc(var(--r) - 6%), transparent var(--r)); }
+.map-pop { right: 22px; bottom: 22px; display: flex; align-items: center; gap: 14px; padding: 8px 8px 8px 14px; font-size: 13px; }
+.popup { all: unset; display: flex; align-items: center; gap: 6px; padding: 3px 6px 3px 9px; border-radius: 7px; background: #fff; font-size: 13px; cursor: pointer;
+  box-shadow: 0 0 0 .5px rgba(0, 0, 0, .14), 0 1px 2px rgba(0, 0, 0, .1); }
+.popup svg, .mmenu svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; }
+.popup svg .f, .mmenu svg .f { fill: currentColor; stroke: none; }
+.popup .sym, .mmenu .sym { width: 16px; height: auto; fill: currentColor; stroke: none; }
+.popup .chev { width: 9px; height: 13px; margin-left: 4px; stroke-width: 1.4; color: #555; }
+.mmenu { position: absolute; right: 8px; bottom: calc(100% + 6px); min-width: 160px; padding: 5px; border-radius: 10px; display: grid;
+  background: rgba(246, 246, 246, .7); backdrop-filter: blur(24px) saturate(1.5); -webkit-backdrop-filter: blur(24px) saturate(1.5);
+  box-shadow: 0 0 0 .5px rgba(0, 0, 0, .18), 0 12px 32px -8px rgba(0, 0, 0, .35); opacity: 0; scale: .96; transform-origin: 80% 100%; visibility: hidden;
+  transition: opacity .12s ease, scale .12s ease, visibility 0s .12s; }
+.map-pop.open .mmenu { opacity: 1; scale: 1; visibility: visible; transition: opacity .12s ease, scale .12s ease; }
+.mmenu button { all: unset; display: flex; align-items: center; gap: 8px; padding: 4px 10px 4px 24px; border-radius: 6px; font-size: 13px; cursor: default; position: relative; color: #1d1b18; }
+.mmenu button[aria-checked="true"]::before { content: "✓"; position: absolute; left: 8px; font-size: 12px; }
+.mmenu button:hover, .mmenu button:focus-visible { background: #0a64d6; color: #fff; outline: none; }
+/* Private: personal files on the desktop; clicking one says what the demo says */
+.t-priv { cursor: default; overflow: hidden; }
+/* What Iconscape sees: the files turn into blank tiles and shrink onto the island the app would draw for them.
+   The island is a real Lagoon render (img/cards/private-isle.jpg, six positions, no icons); a script lines the
+   grid up with it (--pv-t, --pv-s). */
+.pv-isle { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .45s ease; pointer-events: none; }
+/* over the sea the words get the same feathered frost as the picture cards, and turn white */
+.t-priv > .t-text::before { content: ""; position: absolute; inset: -24px -24px -40px; z-index: -1; pointer-events: none; opacity: 0; transition: opacity .45s ease;
+  background: rgba(12, 16, 22, .16); backdrop-filter: blur(30px) saturate(1.2); -webkit-backdrop-filter: blur(30px) saturate(1.2);
+  -webkit-mask-image: linear-gradient(#000 calc(100% - 56px), transparent); mask-image: linear-gradient(#000 calc(100% - 56px), transparent); }
+.t-priv > .t-text, .t-priv > .t-text strong { transition: color .45s ease; }
+.t-priv.seen > .t-text { color: rgba(255, 255, 255, .85); } .t-priv.seen > .t-text strong { color: #fff; } .t-priv.seen > .t-text::before { opacity: 1; }
+.pv-icons { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); justify-items: center; gap: 4px 2px; margin-top: auto; padding-top: 22px; font-family: var(--mac-ui); }
+.pv-cap { position: absolute; top: -16px; left: 0; right: 0; display: grid; font-family: var(--rounded); font-size: 11.5px; font-weight: 700; text-align: center; }
+/* both captions are the site's hint pill: a light one over the desktop, the dark one (as in the demo) over the sea */
+.pv-cap b { grid-area: 1 / 1; justify-self: center; padding: 4px 11px; border-radius: 999px; font-weight: inherit; transition: opacity .35s; color: var(--ink-2); background: color-mix(in srgb, var(--ink) 7%, transparent); }
+.pv-cap b + b { opacity: 0; color: #fff; background: rgba(20, 24, 27, .78); }
+.pv-ic { position: relative; width: 100%; display: flex; flex-direction: column; align-items: center; gap: 3px; transform-origin: 50% 21px; will-change: translate, scale; transition: translate .7s cubic-bezier(.22, 1, .36, 1), scale .7s cubic-bezier(.22, 1, .36, 1); }
+.pv-ic::after { content: ""; position: absolute; left: 50%; top: 4px; width: 34px; height: 34px; translate: -50% 0; border-radius: 9px; background: rgba(255, 255, 255, .62);
+  box-shadow: 0 1px 3px rgba(80, 60, 20, .18); opacity: 0; transition: opacity .3s; }
+.pv-ic img { width: 42px; height: 42px; transition: opacity .3s; }
+.pv-ic span { position: relative; font-size: 11.5px; color: var(--ink); padding: 1px 5px; white-space: nowrap; transition: color .3s; }
+/* the name becomes one even bar, the same for every file */
+.pv-ic span::after { content: ""; position: absolute; left: 50%; top: 2px; width: 46px; height: 8px; translate: -50% 0; border-radius: 5px; background: rgba(255, 255, 255, .6); opacity: 0; transition: opacity .3s; }
+.t-priv.seen .pv-isle { opacity: 1; scale: 1; }
+.t-priv.seen .pv-ic { translate: var(--pv-x, 0) var(--pv-y, 0); scale: var(--pv-s, 1); }
+.t-priv.seen .pv-ic img { opacity: 0; } .t-priv.seen .pv-ic::after { opacity: 1; }
+.t-priv.seen .pv-ic span { color: transparent; } .t-priv.seen .pv-ic span::after { opacity: 1; }
+.t-priv.seen .pv-cap b:first-child { opacity: 0; } .t-priv.seen .pv-cap b + b { opacity: 1; }
+
+/* ---------- Step icons ---------- */
+.how-ic { display: block; width: 72px; height: 72px; margin-bottom: 22px; overflow: visible; color: var(--ink);
+  fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.how-ic * { transform-box: fill-box; transform-origin: center; }
+/* 1: an app drops into the Applications folder */
+.ic-apps .app { fill: var(--accent); stroke: none; rotate: -9deg; transition: transform .5s cubic-bezier(.5, 0, .2, 1), rotate .5s ease; }
+.ic-apps .front { fill: var(--bg); }
+/* 2: Finder winks */
+.ic-finder .smile { transition: transform .35s cubic-bezier(.22, 1, .36, 1); }
+@keyframes wink { 0%, 100% { transform: none; } 30%, 55% { transform: scaleY(.12); } }
+/* 3: the Scenes mark: the sun rises behind the peaks */
+.ic-scene > path, .ic-scene .sun { fill: currentColor; stroke: none; }
+.ic-scene .sun { transition: transform .7s cubic-bezier(.22, 1, .36, 1); }
+
+/* hover, and the one-time play as it scrolls in */
+.flourish .ic-apps .app { transform: translateY(13px) scale(.9); rotate: 0deg; }
+.flourish .ic-finder .eye-r { animation: wink .55s ease; }
+.flourish .ic-finder .smile { transform: scaleX(1.12) translateY(.5px); }
+.flourish .ic-scene .sun { transform: translateY(-15.5px); transition-duration: 1.1s; }
+@media (hover: hover) and (pointer: fine) {
+  .how-card:hover .ic-apps .app { transform: translateY(13px) scale(.9); rotate: 0deg; }
+  .how-card:hover .ic-finder .eye-r { animation: wink .55s ease; }
+  .how-card:hover .ic-finder .smile { transform: scaleX(1.12) translateY(.5px); }
+  .how-card:hover .ic-scene .sun { transform: translateY(-15.5px); transition-duration: 1.1s; }
+}
+@media (max-width: 900px) {
+  .bento { grid-template-columns: 1fr 1fr; grid-template-rows: none; grid-auto-rows: 240px;
+    grid-template-areas: "shape shape" "shape shape" "sun sun" "light light" "alive priv" "lock disp" "mini mini" "map map"; }
+  .t-mini { grid-row: span 2; }
+}
+@media (max-width: 640px) {
+  .bento { grid-template-columns: 1fr; grid-auto-rows: auto;
+    grid-template-areas: "shape" "sun" "light" "priv" "alive" "lock" "disp" "mini" "map"; }
+  .t-shape { aspect-ratio: 565 / 514; } .sk-song { font-size: 22px; margin-top: 12px; } .sk-content { --reach: 80px; padding: 0 20px 20px; } .t-sun, .t-alive, .t-lock, .t-map { aspect-ratio: 4 / 3.4; } .t-light { height: 260px; } .t-priv { min-height: 200px; } .t-disp { min-height: 210px; }
+  .t-mini { height: 400px; grid-row: auto; } .sw-win { zoom: .8; } .t-text { font-size: 19px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .how-ic *, .scr i, .sun-scene img, .map-stack img, .sw-desk img, .sw-prev img, .pv-ic, .pv-ic *, .pv-ic::after, .pv-ic span::after, .pv-isle, .t-priv > .t-text, .t-priv > .t-text::before, .pv-cap b, .mmenu { transition: none !important; animation: none !important; }
+  .ic-finder .eye-r { animation: none !important; }
+}
+
+/* The demo's menu slides open by itself the first time (demo.js popMenu) and stays until a click closes it */
+.demo-panel { transform-origin: 88% 0; }
+.demo-panel.intro { animation: panel-in .5s cubic-bezier(.22, 1, .36, 1); }
+@keyframes panel-in { from { opacity: 0; transform: translateY(-10px) scale(.94); filter: blur(4px); } }

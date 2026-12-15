@@ -38,10 +38,10 @@
     const phone = W < 600;
     hy = H * (phone ? .6 : .62); by = H * (phone ? .7 : .73);
     // The word fills most of the width (nearly all of it on a phone), and stays clear of the links above.
-    ctx.font = `800 100px ${FONT}`;
+    ctx.font = `900 100px ${FONT}`;
     const gap = .07, w100 = [...WORD].reduce((s, ch) => s + ctx.measureText(ch).width + gap * 100, -gap * 100);
     fs = Math.min(W * (phone ? .92 : .82) / w100 * 100, (by - H * (phone ? .3 : .22)) / .78);
-    ctx.font = `800 ${fs}px ${FONT}`;
+    ctx.font = `900 ${fs}px ${FONT}`;
     let x = (W - w100 * fs / 100) / 2;
     letters = [...WORD].map(ch => {
       const m = ctx.measureText(ch), l = { ch, x, w: m.width, top: by - m.actualBoundingBoxAscent };
@@ -59,7 +59,7 @@
     const rim = moon ? [178, 192, 236] : [255, 216, 162], side = moon ? [28, 34, 68] : [104, 56, 72];
     const d = Math.max(2, fs * .045), r = Math.max(1, fs * .018);
     x.save(); x.beginPath(); x.rect(0, 0, W, by + 1); x.clip();
-    x.font = `800 ${fs}px ${FONT}`; x.textBaseline = "alphabetic";
+    x.font = `900 ${fs}px ${FONT}`; x.textBaseline = "alphabetic";
     for (const l of letters) {
       x.fillStyle = rgb(side);
       for (let k = d; k > 0; k -= .75) x.fillText(l.ch, l.x + k * .7, by - k * .25);
@@ -349,7 +349,7 @@
   document.addEventListener("visibilitychange", () => { last = 0; wake(); });
   let rz;
   addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => { if (!ready) return; layout(); aim(); }, 150); });
-  (document.fonts ? document.fonts.load(`800 100px "Iconscape Rounded"`) : Promise.resolve()).catch(() => {}).then(() => {
+  (document.fonts ? document.fonts.load(`900 100px "Iconscape Rounded"`) : Promise.resolve()).catch(() => {}).then(() => {
     layout(); ready = true; aim(); night = goal; wake();
   });
 })();
