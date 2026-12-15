@@ -1711,7 +1711,7 @@
     if (!holding) setTimeout(stopHolding, 0);
     root.classList.remove("locked");
     setTimeout(() => { if (!locked && islandsAway) { islandsAway = false; startMorph([], [], icons.map(rect), true); } }, reduceMotion ? 0 : 700);   // once the window has mostly grown
-    if (reduceMotion || nf) return;   // (the 404 has no menu bar icon to land on)
+    if (reduceMotion) return;
     // The icon flies from the lock screen into the menu bar while the window grows, following both live.
     const ghost = lkIcon.cloneNode(); ghost.className = "lk-ghost"; root.appendChild(ghost);
     root.classList.add("flying");

@@ -208,19 +208,15 @@ main > section { padding-left: max(16px, calc((100vw - 1160px) / 2)); padding-ri
 .features p { color: var(--ink-2); margin-top: 8px; }
 
 /* Pricing */
-.prices { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; align-items: stretch; }
-.price {
-  position: relative; display: flex; flex-direction: column; gap: 10px; padding: 28px; background: var(--card);
-  border: 1px solid var(--line); border-radius: var(--radius);
-}
+.prices { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; align-items: stretch; }
+/* the same surface as the feature tiles: borderless card, 26px corners */
+.price { position: relative; display: flex; flex-direction: column; gap: 10px; padding: 26px; background: var(--card); border-radius: 26px; }
 .price p:not(.amount) { color: var(--ink-2); flex: 1; }
 .price .amount { font-size: 42px; font-weight: 800; letter-spacing: -.03em; font-family: var(--rounded); }
 .price .btn { margin-top: 8px; align-self: flex-start; }
-.price.best { border: 2px solid var(--accent); }
-.tag {
-  position: absolute; top: -12px; left: 26px; background: var(--accent); color: var(--accent-ink); font-size: 12px; font-weight: 700;
-  letter-spacing: .04em; padding: 4px 10px; border-radius: 999px;
-}
+.price.best { box-shadow: inset 0 0 0 2px var(--accent); }   /* (a ring, not a border, so its words line up with the other two) */
+/* the site's pill: as on the scene cards and the Private tile */
+.tag { position: absolute; top: 24px; right: 24px; background: var(--accent); color: var(--accent-ink); font-size: 13px; font-weight: 700; padding: 4px 11px; border-radius: 999px; }
 .note { color: var(--ink-2); margin-top: 22px; font-size: 15px; max-width: 760px; }
 
 /* Download */

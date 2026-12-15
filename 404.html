@@ -10,7 +10,7 @@
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" type="image/png" sizes="96x96" href="/img/favicon-96.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<link rel="stylesheet" href="/style.css?v=2.3.6"><link rel="stylesheet" href="/preview.css?v=2.3.6">
+<link rel="stylesheet" href="/style.css?v=2.3.7"><link rel="stylesheet" href="/preview.css?v=2.3.6">
 <style>
 /* GitHub Pages serves this page at any broken URL, at any depth: every path here starts with "/". */
 .nf { display: flex; flex-direction: column; align-items: center; gap: 36px; padding: 40px max(16px, calc((100vw - 1160px) / 2)) 72px; }
@@ -25,9 +25,8 @@
   text-shadow: 0 2px 2px rgba(0, 0, 0, .3); }
 .nf .demo { position: absolute; inset: 0; border-radius: 0; box-shadow: none; opacity: 0; transition: opacity .5s; }
 .nf .demo.ready { opacity: 1; }
-.nf .demo.locked { max-width: none; }   /* the 404 locks in place: the screen it lives in stays full size */
-/* Lagoon only: no menus, dock, or lock screen */
-.nf .demo-dock, .nf .demo-status, .nf .menu-hint, .nf .demo-panel { display: none; }
+/* Lagoon only: no menu bar, dock, or lock screen (the bar stays in the markup only for demo.js) */
+.nf .demo-bar, .nf .demo-dock, .nf .menu-hint, .nf .demo-panel, .nf .demo-lock { display: none; }
 /* The digits are the icons: big rounded numerals, no label */
 .nf .dicon .label { display: none; }
 .nf .g-digit { width: 100%; height: 100%; margin: 0; display: grid; place-items: center; font: 900 9.4cqw/1 var(--rounded); color: #fff;
@@ -50,7 +49,6 @@
   .nf { gap: 28px; padding-top: 20px; }
   .nf-scene { position: relative; height: 340px; overflow: hidden; border-radius: 20px; box-shadow: 0 2px 6px var(--demo-lift), 0 12px 28px -10px var(--demo-lift); }
   .nf-frame { position: absolute; width: 680px; left: 50%; top: 50%; translate: -50% -51%; border-radius: 0; box-shadow: none; }
-  .nf .demo-bar { display: none; }
   .nf .demo-hint { font-size: 14px; }
 }
 </style>
@@ -81,7 +79,6 @@
       <div class="nf-still-404" aria-hidden="true"><span>4</span><span>0</span><span>4</span></div>
       <div class="demo" id="demo" data-preset="404">
         <div class="demo-bar">
-          <span class="demo-menus"><button class="demo-apple" type="button" aria-label="Lock Screen"><svg viewBox="3.6 2.6 16.8 19.6" aria-hidden="true"><path fill="currentColor" d="M16.37 12.73c-.02-2.24 1.83-3.32 1.91-3.37-1.04-1.52-2.66-1.73-3.24-1.75-1.38-.14-2.69.81-3.39.81-.7 0-1.78-.79-2.92-.77-1.5.02-2.89.87-3.66 2.21-1.56 2.71-.4 6.72 1.12 8.92.75 1.07 1.63 2.28 2.79 2.24 1.12-.05 1.54-.72 2.89-.72 1.35 0 1.73.72 2.91.7 1.2-.02 1.97-1.09 2.7-2.17.85-1.25 1.2-2.46 1.22-2.52-.03-.01-2.34-.9-2.36-3.58zM14.15 6.15c.62-.75 1.04-1.79.92-2.83-.89.04-1.97.59-2.61 1.34-.57.66-1.08 1.72-.94 2.74.99.08 2.01-.51 2.63-1.25z"/></svg></button><b>Finder</b><span>File</span><span>Edit</span><span>View</span><span>Go</span><span>Window</span></span>
           <span class="demo-status">
             <button class="demo-menu-btn" aria-hidden="true" tabindex="-1"><img src="/img/icon.png" alt="" width="16" height="16"></button>
             <span class="demo-clock"></span>
@@ -117,7 +114,7 @@
 
 </main>
 
-<script src="/demo.js?v=2.3.3"></script>
+<script src="/demo.js?v=2.3.4"></script>
 <script src="/site.js?v=2.3.4" defer></script>
 </body>
 </html>
