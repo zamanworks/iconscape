@@ -36,7 +36,7 @@ const SCENES = [
   ["metro", "Metro", "Skyscraper rooftops above the city", true],
   ["arcs", "Arcs", "Soft arcs of light that part around your icons", true],
   ["blossom", "Blossom Pond", "Cherry-blossom canopies over a deep, quiet koi pond", false],
-  ["amber", "Amberwood", "Autumn treetops over a golden field", false],
+  ["amber", "Amberwood", "Maple treetops around a hayfield, just after the harvest", false],
   ["forest", "Forest", "Sunny clearings in a deep, many-treed wood", false],
   ["slopes", "Slopes", "Skiers, snowboarders, and a gondola above a snowy mountain village", false],
   ["pinewood", "Pinewood Lake", "Pine-ringed islands on a quiet lake", false],
@@ -65,7 +65,7 @@ const SCENES = [
 
 const darkMode = matchMedia("(prefers-color-scheme: dark)");
 const stillMotion = matchMedia("(prefers-reduced-motion: reduce)");
-const MEDIA = "?v=11";   // bump when the stills and loops are re-rendered, so browsers don't keep the old ones
+const MEDIA = "?v=12";   // bump when the stills and loops are re-rendered, so browsers don't keep the old ones
 const thumbSrc = id => `${IMG}thumbs/${id}${darkMode.matches ? "-night" : ""}.jpg${MEDIA}`;
 const fullSrc = id => `${IMG}${id}${darkMode.matches ? "-night" : ""}.jpg${MEDIA}`;
 const loopSrc = (id, hd) => `${IMG}loops${hd ? "-hd" : ""}/${id}${darkMode.matches ? "-night" : ""}.mp4${MEDIA}`;
