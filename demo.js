@@ -36,8 +36,12 @@
   const SCENES = {
     // Moves: `moveTime` is the app's groundMorphTime × morphPace, `delay` its moveGroundDelay (ms).
     // Lagoon is a beach: a move's coast flows from the old shape to the new one (Field morph `flow`, BeachGround).
-    lagoon: { mode: 0, seed: 11, warp: 16, roundness: 0.8, blend: 34, cell: 18, jitter: true, moon: 0.42,
-              clouds: 0.04, birds: "gull", flow: true, moveTime: 1400, delay: 120 },
+    lagoon: { mode: 0, seed: 11, warp: 16, roundness: 0.8, blend: 34, cell: 18, jitter: true, moon: 0,   // (its moonlight is in the ground and sprites already, as the app multiplies it once)
+             
+              clouds: 0.04, birds: "gull", flow: true, moveTime: 1400, delay: 120, sea: true,
+              // Lagoon2.walkers: kayaks (home by dark), turtles, a ray, jellyfish (two groups after dark).
+              walkers: [{ kind: "fkayak", n: 2, minV: 122, step: 46, clearance: 24 }, { kind: "turtle", n: 2, minV: 102, step: 30, clearance: 20 },
+                        { kind: "ray", n: 1, minV: 152, step: 46, clearance: 30 }, { kind: "jelly", n: 1, nightN: 2, minV: 142, step: 46, clearance: 75 }] },
     meadow: { mode: 1, seed: 23, warp: 30, roundness: 0.8, blend: 34, moon: 0, bg: "meadow", moveTime: 800, delay: 120,
               moonLit: true, drift: true, birds: "songbird", flutter: true,
               walkers: [{ kind: "kiteKid", minV: 70, step: 55, clearance: 30 }, { kind: "cat", minV: 50, step: 40, clearance: 20 }] },
@@ -210,43 +214,56 @@
   const surfCv = root.querySelector(".demo-surf");
   const shadeCv = root.querySelector(".demo-shade"), lifeCv = root.querySelector(".demo-life"), oldCv = root.querySelector(".demo-old"), skyCv = root.querySelector(".demo-sky");
 
-  // Lagoon's colours (BeachLook.lagoon in the app): peach sand inland, a pale band above the water, damp sand and
-  // the wet strip; clear shallows over a sandy bed, then the turquoise ramp by depth. Night is its MoonGrade.
-  const LC = { dry: hex(0xF9F0DC), damp: hex(0xEFDDBE), inland: hex(0xEED9B7), washed: hex(0xE0C69C), bedNear: hex(0xF3E6CB),
-               bedFar: hex(0xDCE4C3), clearNear: hex(0xEFFBF6), clearFar: hex(0x98E5DB), w0: hex(0xA6EDE1), w1: hex(0x45CAD3),
-               w2: hex(0x1BA0CB), w3: hex(0x0C70B1) };
-  const LP = 62, moonC = hex(0x8EA6D8);
+  const LP = 62, moonC = hex(0x8EA6D8);   // (moonC: Cloud Meadow's MoonGrade)
+  // Lagoon (Lagoon2.swift): cream sand, golden wet sand, coral ink, and the water by depth (0…420 pt offshore).
+  const LAG = { sand: 0xEDE2D0, wet: 0xD9CDB7, reefInk: 0x095957,
+                ramp: [0xDFDECA, 0xC6DCCA, 0x9DD3BF, 0x65CCC0, 0x31C1BC, 0x1BAFBA, 0x149DB7, 0x1185B3] };
+  // The water's broad, position-only noise (Lagoon2's lagoon2Broad pass), one texel per 4 pt from (-8, -8); made once.
+  const BW = Math.ceil((VW + 16) / 4) + 2, BH = Math.ceil((VH + 16) / 4) + 2;
+  let broad = null;
+  function broadMaps() {
+    if (broad) return broad;
+    const A = new Float32Array(BW * BH * 4), B = new Float32Array(BW * BH * 4), n01 = v => Math.min(1, Math.max(0, v + 0.5));
+    for (let j = 0; j < BH; j++) for (let i = 0; i < BW; i++) {
+      const x = i * 4 - 8, y = j * 4 - 8, o = (j * BW + i) * 4;
+      const bx = x + fbm(x / 230, y / 230, 2, 116) * 130, by = y + fbm(x / 230 + 4.1, y / 230, 2, 117) * 130;
+      A[o] = 0.60 * n01(fbm(bx / 420, by / 420, 2, 118)) + 0.28 * n01(fbm(bx / 190, by / 190, 2, 119)) + 0.12 * n01(fbm(bx / 70, by / 70, 2, 120));
+      A[o + 1] = fbm(x / 320, y / 320, 3, 90); A[o + 2] = fbm(x / 210, y / 210, 3, 96); A[o + 3] = fbm(x / 420, y / 420, 2, 89);
+      B[o] = fbm(x / 260, y / 260, 2, 99); B[o + 1] = fbm(x / 150, y / 150, 2, 106); B[o + 2] = fbm(x / 65, y / 65, 2, 112); B[o + 3] = fbm(x / 70, y / 70, 2, 82);
+    }
+    return broad = { A, B };
+  }
   const grade = (c, desat, exposure) => {   // MoonGrade.apply
     const l = (c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11) / 255;
     return c.map((x, i) => mix(x, l * moonC[i], desat) * exposure);
   };
   const AURA = 60;   // how broadly neighbouring islands' shallows merge (pt), as the app's auraBlend
   const grain = (x, y, s) => hashF(Math.floor(x * 1.56), Math.floor(y * 1.56), s);
-  const mixC = (a, b, t, o) => { t = t < 0 ? 0 : t > 1 ? 1 : t; for (let i = 0; i < 3; i++) o[i] = a[i] + (b[i] - a[i]) * t; return o; };
-  // Lagoon's `surface`, line for line (the CPU fallback; the shader below is the same). `wob`, `mask` and `h` only
-  // depend on the spot, so the fallback works them out once.
-  const lc0 = [0, 0, 0], lc1 = [0, 0, 0], lc2 = [0, 0, 0];
-  function lagoonColor(v, dep, soft, x, y, wob, mask, h, g, g2, out) {
-    const d = v - LP, gd = g - 0.5;
-    if (d < 0) {
-      const e = d + wob * 1.5, q = soft + wob * 2;
-      mixC(LC.inland, LC.dry, Math.max(sst(0, 40, q), sst(-40, -20, e)), out);
-      mixC(out, LC.damp, sst(-16, -7, e), out);
-      const streak = (valueNoise(e / 3.4, (x + y) / 160, 73) - 0.5) * mask * sst(-40, -24, e);
-      if (streak > 0) { for (let i = 0; i < 3; i++) lc0[i] = LC.dry[i] * 1.02; mixC(out, lc0, streak * 0.5, out); }
-      else mixC(out, LC.washed, -streak * 0.5, out);
-      const k = 1 + h * 0.02 + gd * 0.025;
-      for (let i = 0; i < 3; i++) out[i] *= k;
-      return mixC(out, LC.washed, sst(-11, -4, d + (g2 - 0.5) * 5) * 0.85, out);
-    }
-    const dd = Math.max(0, dep - LP) + gd * 16;
-    mixC(LC.w0, LC.w1, sst(0, 60, dd), out); mixC(out, LC.w2, sst(15, 170, dd), out); mixC(out, LC.w3, sst(110, 400, dd), out);
-    for (let i = 0; i < 3; i++) out[i] *= 1 + h * 0.05;
-    const shoal = 46, k = Math.max(0, Math.min(1, sst(shoal * 0.1, shoal * 1.25, d) + (g2 - 0.5) * 0.16));
-    mixC(LC.bedNear, LC.bedFar, sst(0, shoal, d), lc1); mixC(LC.clearNear, LC.clearFar, sst(0, shoal * 0.9, d), lc2);
-    for (let i = 0; i < 3; i++) lc1[i] = lc1[i] * lc2[i] / 255;
-    mixC(lc1, out, k, out);
-    return mixC(LC.washed, out, sst(0, 7, d), out);
+  // The CPU fallback (no WebGL 2): Lagoon's look without the finest water detail (caustics, ripples, the lit
+  // night shelf). Everything that depends only on the spot is worked out once per size (`pre`).
+  const rampJS = (() => {
+    const X = [0, 25, 55, 90, 140, 210, 300, 420], C = LAG.ramp.map(hex);
+    return (x, out) => {
+      if (x <= 0) { out.set(C[0]); return out; }
+      let i = 1; while (i < 8 && X[i] <= x) i++;
+      if (i >= 8) { out.set(C[7]); return out; }
+      const a = i - 1, t = (x - X[a]) / (X[i] - X[a]), t2 = t * t, t3 = t2 * t;
+      const p0 = C[Math.max(0, a - 1)], p1 = C[a], p2 = C[i], p3 = C[Math.min(7, i + 1)];
+      for (let e = 0; e < 3; e++) out[e] = Math.max(0, 0.5 * (2 * p1[e] + (p2[e] - p0[e]) * t + (2 * p0[e] - 5 * p1[e] + 4 * p2[e] - p3[e]) * t2 + (3 * p1[e] - p0[e] - 3 * p2[e] + p3[e]) * t3));
+      return out;
+    };
+  })();
+  const SAND = hex(LAG.sand), WETS = hex(LAG.wet), INK = hex(LAG.reefInk), MOON = hex(0x9AAAE0);
+  const NG = [0x040C20, 0x071633, 0x0C2550, 0x103264, 0x0B2650, 0x121726, 0x192B48, 0x1D4070].map(hex);
+  function nightGradeJS(c, out) {   // Lagoon2's nightGrade (0–255), before the moonlight
+    const l = (c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11) / 255, w = [0, 0, 0], land = [0, 0, 0];
+    const mx = (a, b, t) => [0, 1, 2].map(e => a[e] + (b[e] - a[e]) * t);
+    let water = mx(NG[0], NG[1], 0.6 * sst(0.62, 0.5, l));
+    water = mx(water, NG[2], 1 - sst(0.36, 0.52, l)); water = mx(water, NG[3], 1 - sst(0.3, 0.42, l)); water = mx(water, NG[4], sst(0.62, 0.8, l) * 0.7);
+    const ld = l < 0.75 ? mx(NG[5], NG[6], sst(0.5, 0.75, l)) : mx(NG[6], NG[7], sst(0.75, 0.9, l));
+    const o = mx(water, ld, sst(-0.06, 0.05, (c[0] - c[2]) / 255));
+    for (let e = 0; e < 3; e++) out[e] = Math.min(255, o[e] / MOON[e] * 255);
+    return out;
   }
 
   // Where the shallows of two islands meet, the water between should read as one shallow sea, not a deeper
@@ -293,7 +310,8 @@
       in vec2 p; void main() { gl_Position = vec4(p, 0.0, 1.0); }`;
     const fs = `#version 300 es
       precision highp float; precision highp int;
-      uniform sampler2D field, depth, bgDay, bgNight, arcs; uniform vec2 res; uniform float night; uniform int mode; uniform vec4 rips[8];
+      uniform sampler2D field, depth, bgDay, bgNight, arcs, reef, caus, broadA, broadB; uniform vec2 res, reefDims, broadDims; uniform float night;
+      uniform int mode; uniform vec4 rips[8];
       out vec4 o;
       const vec2 dims = vec2(${cols}.0, ${rows}.0);
       uint hash2(int x, int y, int s) {
@@ -313,7 +331,74 @@
         return s / nrm;
       }
       float grain(vec2 p, int s) { return hashF(int(floor(p.x * 1.56)), int(floor(p.y * 1.56)), s); }
-      vec3 moonGrade(vec3 c) { float l = dot(c, vec3(0.3, 0.59, 0.11)); return mix(c, l * ${vA(moonC)}, 0.45) * 0.95; }
+      float ss(float a, float b, float x) { float t = clamp((x - a) / (b - a), 0.0, 1.0); return t * t * (3.0 - 2.0 * t); }
+      float fbmN(vec2 q, int oct, int seed) {
+        float s = 0.0, amp = 0.5, fr = 1.0, nrm = 0.0;
+        for (int k = 0; k < 3; k++) { if (k >= oct) break; s += amp * vnoise(q * fr, seed + k * 31); nrm += amp; amp *= 0.5; fr *= 2.03; }
+        return s / nrm;
+      }
+      // Lagoon (Lagoon2.swift): the water's colour by depth, Catmull-Rom between the stops.
+      const float RX[8] = float[8](0.0, 25.0, 55.0, 90.0, 140.0, 210.0, 300.0, 420.0);
+      const vec3 RC[8] = vec3[8](${LAG.ramp.map(v3).join(", ")});
+      vec3 rampAt(float x) {
+        if (x <= RX[0]) return RC[0];
+        int i = 1;
+        while (i < 8 && RX[i] <= x) i++;
+        if (i >= 8) return RC[7];
+        int a = i - 1, b = i;
+        float t = (x - RX[a]) / (RX[b] - RX[a]), t2 = t * t, t3 = t2 * t;
+        vec3 p0 = RC[max(0, a - 1)], p1 = RC[a], p2 = RC[b], p3 = RC[min(7, b + 1)];
+        return max(vec3(0.0), 0.5 * (2.0 * p1 + (p2 - p0) * t + (2.0 * p0 - 5.0 * p1 + 4.0 * p2 - p3) * t2 + (3.0 * p1 - p0 - 3.0 * p2 + p3) * t3));
+      }
+      vec2 reefAt(vec2 p) {                              // (the map's two channels side by side, gray)
+        vec2 g = clamp(p / 2.0 + 16.0, vec2(0.0), reefDims - 2.0), sz = vec2(reefDims.x * 2.0, reefDims.y);
+        return vec2(texture(reef, (g + 0.5) / sz).r, texture(reef, (g + vec2(reefDims.x, 0.0) + 0.5) / sz).r) * 1.5;
+      }
+      float causAt(float x, float y) { return texture(caus, (fract(vec2(x, y) / 300.0) * 256.0 + 0.5) / 256.0).r; }
+      // After dark (Lagoon2's nightGrade): the coral stays as cobalt patches, the sand by how far inland it is.
+      vec3 nightGrade(vec3 c) {
+        float l = dot(c, vec3(0.3, 0.59, 0.11));
+        vec3 water = mix(${v3(0x040C20)}, ${v3(0x071633)}, 0.6 * ss(0.62, 0.5, l));
+        water = mix(water, ${v3(0x0C2550)}, 1.0 - ss(0.36, 0.52, l));
+        water = mix(water, ${v3(0x103264)}, 1.0 - ss(0.3, 0.42, l));
+        water = mix(water, ${v3(0x0B2650)}, ss(0.62, 0.8, l) * 0.7);
+        vec3 land = l < 0.75 ? mix(${v3(0x121726)}, ${v3(0x192B48)}, ss(0.5, 0.75, l)) : mix(${v3(0x192B48)}, ${v3(0x1D4070)}, ss(0.75, 0.9, l));
+        return min(vec3(1.0), mix(water, land, ss(-0.06, 0.05, c.r - c.b)) / ${v3(0x9AAAE0)});
+      }
+      // Lagoon2.nightShore: the shore as a shallow, lit shelf under the water.
+      vec3 nightShore(vec3 g, float x, float y, float d, float gd, float gd2) {
+        if (d < -32.0 || d > 100.0) return g;
+        vec3 moon = ${v3(0x9AAAE0)};
+        float n120 = fbmN(vec2(x, y) / 120.0, 2, 131), n48 = vnoise(vec2(x, y) / 48.0, 137);
+        float z = d + 9.0 + 2.4 * n120 + 1.4 * n48;
+        float n84 = vnoise(vec2(x, y) / 84.0, 143), n23 = vnoise(vec2(x, y) / 23.0, 149);
+        float width = max(0.59, min(1.48, 1.0 + 0.36 * n84 + 0.18 * n23)), r = max(z, 0.0) / width;
+        float shore = ss(-16.0, -10.0, z) * (1.0 - ss(24.0, 68.0, r));
+        if (shore <= 0.0) return g;
+        float n8 = vnoise(vec2(x, y) / 8.0, 151);
+        float ux = x + 2.8 * n23 + 1.1 * n8, uy = y + 2.1 * n8 - 2.4 * n23;
+        float n3 = vnoise(vec2(ux, uy) / 3.2, 157), n1 = vnoise(vec2(ux, uy) / 1.35, 163);
+        float mass = clamp(0.5 + 0.34 * n84 + 0.29 * n23 + 0.22 * n8, 0.0, 1.0), detail = clamp(0.5 + 0.36 * n8 + 0.32 * n3 + 0.18 * n1, 0.0, 1.0);
+        float lit = clamp(0.64 * mass + 0.36 * detail, 0.0, 1.0);
+        vec3 inner = mix(${v3(0x173675)}, ${v3(0x2954B4)}, lit), mid = mix(${v3(0x10285F)}, ${v3(0x214698)}, lit), outer = mix(${v3(0x0A193E)}, ${v3(0x142F70)}, lit);
+        vec3 bed = mix(mix(inner, mid, ss(5.0, 24.0, r)), outer, ss(17.0, 44.0, r));
+        float fleck = ss(0.3, 0.76, 0.56 * n3 + 0.3 * n8 + 0.14 * n1) * ss(0.5, 4.0, z) * (1.0 - ss(20.0, 36.0, r)) * (0.45 + 0.55 * mass);
+        bed = mix(bed, ${v3(0x4777D4)}, 0.39 * fleck);
+        float channel = (1.0 - ss(-0.62, -0.18, 0.62 * n8 + 0.27 * n23 + 0.11 * n3)) * ss(2.0, 7.0, z) * (1.0 - ss(27.0, 43.0, r));
+        bed = mix(bed, ${v3(0x0A204F)}, 0.38 * channel);
+        float ridge = (1.0 - ss(0.25, 1.65, abs(z - (6.8 + 1.8 * n23 + 1.0 * n8 + 0.45 * n3)))) * ss(-0.18, 0.46, 0.7 * n8 + 0.3 * n23);
+        bed = mix(bed, ${v3(0x3768C2)}, 0.19 * ridge);
+        float cd = abs(z - (1.55 + 0.4 * n8 + 0.22 * n3)), strength = max(0.2, min(0.94, 0.57 + 0.29 * n23 + 0.17 * n8));
+        vec3 local = mix(mix(${v3(0x121726)}, ${v3(0x17213B)}, ss(-12.0, -3.0, z)), ${v3(0x1B3262)}, ss(-4.0, 1.0, z));
+        local = mix(local, bed, ss(-0.6, 2.3, z));
+        local = mix(local, ${v3(0x2B53A0)}, 0.2 * (1.0 - ss(0.5, 2.4, cd)) * strength);
+        local = mix(local, ${v3(0x517FD0)}, 0.69 * (1.0 - ss(0.18, 0.88, cd)) * strength);
+        vec3 base = g * moon;
+        vec3 o = mix(mix(base, local, shore), base, 0.22 * ss(18.0, 40.0, r));
+        float gr = (0.65 * gd + 0.35 * gd2) * ss(-3.0, 3.0, z) * (1.0 - ss(20.0, 38.0, r));
+        o += vec3(0.010, 0.016, 0.026) * gr;
+        return clamp(o / moon, 0.0, 1.0);
+      }
       float vAt(vec2 pt) { return texture(field, (pt / ${STEP}.0 + 0.5) / dims).r; }
       vec3 arcsAt(vec2 pt) { return texture(arcs, (pt / ${STEP}.0 + 0.5) / dims).rgb; }
       void main() {
@@ -323,31 +408,66 @@
         vec2 uv = pt / vec2(${VW}.0, ${VH}.0);
         vec3 bg = mix(texture(bgDay, uv).rgb, texture(bgNight, uv).rgb, night);
         vec3 c;
-        if (mode == 0) {                                    // Lagoon (as lagoonColor)
-          vec2 ds = texture(depth, (pt / ${STEP}.0 + 0.5) / dims).rg;
-          float h = fbm4(pt / 360.0, 61) * 1.35, d = v - ${LP}.0, g = grain(pt, 901), g2 = grain(pt, 902), gd = g - 0.5;
+        if (mode == 0) {                                    // Lagoon (Lagoon2.groundShader, line for line)
+          float x = pt.x, y = pt.y;
+          float depthV = texture(depth, (pt / ${STEP}.0 + 0.5) / dims).r, vsh = vAt(pt - vec2(8.0, 10.0));
+          const float P = ${LP}.0;
+          float d = v - P, gd = grain(pt, 901) - 0.5, gd2 = grain(pt, 902) - 0.5;
           if (d < 0.0) {
-            float wob = vnoise(pt / 46.0, 71) * 2.2 + vnoise(pt / 13.0, 72) * 0.8;
-            float e = d + wob * 1.5, q = ds.g + wob * 2.0;
-            c = mix(${vA(LC.inland)}, ${vA(LC.dry)}, max(smoothstep(0.0, 40.0, q), smoothstep(-40.0, -20.0, e)));
-            c = mix(c, ${vA(LC.damp)}, smoothstep(-16.0, -7.0, e));
-            float streak = (vnoise(vec2(e / 3.4, (pt.x + pt.y) / 160.0), 73) - 0.5) * smoothstep(0.35, 0.75, vnoise(pt / 90.0, 74))
-              * smoothstep(-40.0, -24.0, e);
-            c = mix(c, streak > 0.0 ? ${vA(LC.dry)} * 1.02 : ${vA(LC.washed)}, abs(streak) * 0.5);
-            c *= 1.0 + h * 0.02 + gd * 0.025;
-            c = mix(c, ${vA(LC.washed)}, smoothstep(-11.0, -4.0, d + (g2 - 0.5) * 5.0) * 0.85);
+            float wash = fbmN(pt / 160.0, 2, 81), patchN = fbmN(pt / 32.0, 2, 88);
+            c = ${v3(LAG.sand)} * (1.0 + wash * 0.04 + patchN * 0.02 + gd * 0.01);
+            float slope = clamp((vsh - v) / 12.806249, -1.0, 1.0);
+            float shoulder = ss(-40.0, -22.0, d) * (1.0 - ss(-12.0, -5.0, d));
+            c *= 1.0 + shoulder * (slope > 0.0 ? slope * 0.025 : slope * 0.04);
+            float damp = 1.0 + fbmN(pt / 90.0, 2, 107) * 0.6;
+            float wetK = 0.51 * (1.0 + fbmN(pt / 45.0, 2, 115) * 0.6);
+            c = mix(c, ${v3(LAG.wet)}, ss(-16.5 * damp, -2.0, d + gd2 * 2.5) * wetK);
           } else {
-            float dd = max(0.0, ds.r - ${LP}.0) + gd * 16.0;
-            c = mix(${vA(LC.w0)}, ${vA(LC.w1)}, smoothstep(0.0, 60.0, dd));
-            c = mix(c, ${vA(LC.w2)}, smoothstep(15.0, 170.0, dd));
-            c = mix(c, ${vA(LC.w3)}, smoothstep(110.0, 400.0, dd));
-            c *= 1.0 + h * 0.05;
-            float k = clamp(smoothstep(4.6, 57.5, d) + (g2 - 0.5) * 0.16, 0.0, 1.0);
-            vec3 bed = mix(${vA(LC.bedNear)}, ${vA(LC.bedFar)}, smoothstep(0.0, 46.0, d)) * mix(${vA(LC.clearNear)}, ${vA(LC.clearFar)}, smoothstep(0.0, 41.4, d));
-            c = mix(bed, c, k);
-            c = mix(${vA(LC.washed)}, c, smoothstep(0.0, 7.0, d));
+            vec2 bu = ((pt + 8.0) / 4.0 + 0.5) / broadDims;
+            vec4 BA = texture(broadA, bu), BB = texture(broadB, bu);
+            float D = max(0.0, depthV - P) / (1.0 + BA.w * 0.6);
+            D *= 1.0 + BB.z * 0.24 * (1.0 - ss(120.0, 200.0, D));
+            D = max(0.0, D + ss(90.0, 260.0, D) * BA.y * 130.0) + gd * 4.0;
+            float offshore = ss(140.0, 320.0, max(0.0, depthV - P));
+            if (offshore > 0.001) {
+              float bankShelf = offshore * (0.15 + 0.85 * ss(0.43, 0.68, BA.x)), mint = 0.32 * offshore * ss(0.62, 0.78, BA.x);
+              if (D > 130.0) D -= (D - 130.0) * 0.72 * bankShelf;
+              if (D > 60.0) D -= (D - 60.0) * mint;
+            }
+            c = rampAt(max(0.0, D));
+            float tropic = ss(60.0, 160.0, D);
+            c = vec3(c.r, c.g + tropic * 4.0 / 255.0, c.b - tropic * 5.0 / 255.0);
+            float vis = (1.0 - ss(280.0, 450.0, D)) * ss(3.0, 14.0, D);
+            if (vis > 0.001) {
+              float m = 1.0;
+              float rippleK = ss(-0.1, 0.25, fbmN(pt / 55.0, 2, 103));
+              m += sin((D + BB.w * 11.0) / 1.55) * 0.015 * rippleK * ss(8.0, 20.0, D) * (1.0 - ss(40.0, 170.0, D));
+              m += BB.y * 0.07;
+              m += ss(0.12, 0.34, BA.z) * ss(40.0, 90.0, D) * 0.1;
+              vec2 rf = reefAt(pt);
+              float od = D / 450.0, reefVis = ss(0.10, 0.32, od) * (1.0 - 0.65 * ss(0.58, 1.0, od)), deepK = ss(0.3, 0.9, od);
+              float reefA = 0.42 * (rf.x * (0.82 - 0.22 * deepK) + rf.y * (0.18 + 0.22 * deepK)) * reefVis;
+              float cover = ss(0.02, 0.22, BB.x);
+              float cwx = x + fbmN(pt / 60.0, 2, 100) * 14.0;
+              float light = max(causAt(cwx, y), causAt(y * 0.62 + 77.0, cwx * 0.62 - 31.0) * 0.8);
+              float shelfK = (1.0 - ss(150.0, 240.0, D)) * ss(6.0, 24.0, D);
+              float lift = light * cover * 0.09 * max(shelfK, 0.22 * (1.0 - ss(240.0, 380.0, D)));
+              vec2 sq = vec2(x * 0.94 + y * 0.34, -x * 0.34 + y * 0.94);
+              m += ss(0.1, 0.32, fbmN(sq / vec2(170.0, 45.0), 2, 108)) * 0.035 * shelfK * (1.0 - reefA * 2.0);
+              float lee = (1.0 - ss(-6.0, 16.0, vsh - P)) * (1.0 - ss(0.0, 26.0, D)) * ss(0.0, 0.3, fbmN(pt / 50.0, 2, 101) + 0.2);
+              m -= lee * 0.035;
+              c *= 1.0 + (m - 1.0) * vis;
+              c = mix(c, ${v3(LAG.reefInk)}, reefA * vis);
+              c *= 1.0 + lift * vis;
+            }
           }
-          c = mix(c, moonGrade(c), night);
+          vec3 day = floor(clamp(c, 0.0, 1.0) * 255.0) / 255.0;
+          if (night > 0.0) {                                // after dark: graded, the night shore, whole levels, then the moonlight
+            vec3 cn = c;
+            if (d < 0.0) cn *= 0.55 + 0.45 * ss(-12.0, 3.0, d + 9.0 + 2.4 * fbmN(pt / 120.0, 2, 131) + 1.4 * vnoise(pt / 48.0, 137));
+            vec3 nc = floor(clamp(nightShore(nightGrade(clamp(cn, 0.0, 1.0)), x, y, d, gd, gd2), 0.0, 1.0) * 255.0) / 255.0;
+            c = mix(day, nc * ${v3(0x9AAAE0)}, night);
+          } else c = day;
         } else if (mode == 1) {                             // Cloud Meadow: the field itself (clouds are drawn above)
           c = bg;
         } else if (mode == 3) {                             // Arcs (Minimal.swift, the Aqua colors)
@@ -438,6 +558,19 @@
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, cols, rows, 0, gl.RGBA, gl.FLOAT, new Float32Array(N * 4));
     texture(4, "depth");
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG16F, cols, rows, 0, gl.RG, gl.FLOAT, new Float32Array(N * 2));
+    // Lagoon: the coral map and caustics tile (the app's own, from /sprites; blank until they load) and the broad noise.
+    for (const [unit, name] of [[6, "reef"], [7, "caus"]]) {
+      texture(unit, name);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0, 0, 0, 255]));
+    }
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
+    gl.uniform2f(gl.getUniformLocation(prog, "reefDims"), 2, 2);
+    for (const [unit, name] of [[8, "broadA"], [9, "broadB"]]) {
+      texture(unit, name);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, 1, 1, 0, gl.RGBA, gl.FLOAT, new Float32Array(4));
+    }
+    gl.uniform2f(gl.getUniformLocation(prog, "broadDims"), BW, BH);
+    let broadDone = false;
     texture(0, "field");
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.R16F, cols, rows, 0, gl.RED, gl.FLOAT, new Float32Array(N));
     if (gl.getError() !== gl.NO_ERROR) return null;
@@ -445,6 +578,14 @@
     return {
       gpu: true,
       resize(w, h) { cv.width = w; cv.height = h; gl.viewport(0, 0, w, h); gl.uniform2f(uRes, w, h); },
+      lagoonArt(reefImg, causImg) {
+        if (reefImg) {
+          gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, texs[6]);
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, reefImg);
+          gl.uniform2f(gl.getUniformLocation(prog, "reefDims"), reefImg.naturalWidth / 2, reefImg.naturalHeight);
+        }
+        if (causImg) { gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, texs[7]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, causImg); }
+      },
       background(day, nightImg) {
         for (const [unit, im] of [[2, day], [3, nightImg || day]]) {
           if (!im) continue;
@@ -458,6 +599,11 @@
         gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, texs[0]);
         gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, cols, rows, gl.RED, gl.FLOAT, f);
         if (mode === 0) {
+          if (!broadDone) {
+            broadDone = true;
+            const { A, B } = broadMaps();
+            for (const [unit, d] of [[8, A], [9, B]]) { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, texs[unit]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, BW, BH, 0, gl.RGBA, gl.FLOAT, d); }
+          }
           gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, texs[4]);
           gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, cols, rows, gl.RG, gl.FLOAT, auraDepth(f, AURA));
         }
@@ -469,40 +615,84 @@
 
   function cpuGround(cv) {   // Lagoon only
     const ctx = cv.getContext("2d");
-    let W = 0, H = 0, S = 1, img = null, wob, mask, hg, g1, g2;
-    const c = [0, 0, 0], n = [0, 0, 0];
+    let W = 0, H = 0, S = 1, img = null, pre = null, reefPx = null, reefW = 0, reefH = 0;
+    const c = new Float32Array(3), n = [0, 0, 0];
+    const reefAt = (x, y, e) => {   // nearest coral map texel (its two channels side by side)
+      if (!reefPx) return 0;
+      const i = Math.min(reefW - 1, Math.max(0, Math.round(x / 2 + 16))), j = Math.min(reefH - 1, Math.max(0, Math.round(y / 2 + 16)));
+      return reefPx[(j * reefW * 2 + i + e * reefW) * 4] / 255 * 1.5;
+    };
+    const prepare = () => {
+      const { A, B } = broadMaps(), N = W * H;
+      pre = { sand: new Float32Array(N), damp: new Float32Array(N), wetK: new Float32Array(N), shelf: new Float32Array(N), d65: new Float32Array(N),
+              d320: new Float32Array(N), bank: new Float32Array(N), rx: new Float32Array(N), ry: new Float32Array(N), gd: new Float32Array(N), gd2: new Float32Array(N), inl: new Float32Array(N) };
+      for (let py = 0; py < H; py++) for (let px = 0; px < W; px++) {
+        const x = px / S, y = py / S, k = py * W + px, b = (Math.min(BH - 1, Math.round((y + 8) / 4)) * BW + Math.min(BW - 1, Math.round((x + 8) / 4))) * 4;
+        pre.gd[k] = grain(x, y, 901) - 0.5; pre.gd2[k] = grain(x, y, 902) - 0.5;
+        pre.sand[k] = 1 + fbm(x / 160, y / 160, 2, 81) * 0.04 + fbm(x / 32, y / 32, 2, 88) * 0.02 + pre.gd[k] * 0.01;
+        pre.damp[k] = 1 + fbm(x / 90, y / 90, 2, 107) * 0.6; pre.wetK[k] = 0.51 * (1 + fbm(x / 45, y / 45, 2, 115) * 0.6);
+        pre.shelf[k] = 1 + A[b + 3] * 0.6; pre.d65[k] = B[b + 2]; pre.d320[k] = A[b + 1]; pre.bank[k] = A[b];
+        pre.inl[k] = 9 + 2.4 * fbm(x / 120, y / 120, 2, 131) + 1.4 * valueNoise(x / 48, y / 48, 137);
+        pre.rx[k] = reefAt(x, y, 0); pre.ry[k] = reefAt(x, y, 1);
+      }
+    };
     return {
       gpu: false,
       resize(w) {
         S = Math.min(0.6, w / VW); W = Math.round(VW * S); H = Math.round(VH * S);
-        cv.width = W; cv.height = H; img = ctx.createImageData(W, H);
-        wob = new Float32Array(W * H); mask = new Float32Array(W * H); hg = new Float32Array(W * H); g1 = new Float32Array(W * H); g2 = new Float32Array(W * H);
-        for (let py = 0; py < H; py++) for (let px = 0; px < W; px++) {
-          const x = px / S, y = py / S, k = py * W + px;
-          wob[k] = valueNoise(x / 46, y / 46, 71) * 2.2 + valueNoise(x / 13, y / 13, 72) * 0.8;
-          mask[k] = sst(0.35, 0.75, valueNoise(x / 90, y / 90, 74));
-          hg[k] = fbm(x / 360, y / 360, 4, 61) * 1.35;
-          g1[k] = grain(x, y, 901); g2[k] = grain(x, y, 902);
-        }
+        cv.width = W; cv.height = H; img = ctx.createImageData(W, H); prepare();
+      },
+      lagoonArt(reefImg) {
+        if (!reefImg) return;
+        const t = document.createElement("canvas"); t.width = reefImg.naturalWidth; t.height = reefImg.naturalHeight;
+        const x = t.getContext("2d"); x.drawImage(reefImg, 0, 0);
+        reefPx = x.getImageData(0, 0, t.width, t.height).data; reefW = t.width / 2; reefH = t.height;
+        if (W) prepare();
       },
       background() {},
       draw(f, nightAmt) {
         const dep = auraDepth(f, AURA);
-        const px = img.data, inv = 1 / (S * STEP);
-        const lerp = (a, o, fx, fy, st) => {
-          const t = a[o * st] + (a[(o + 1) * st] - a[o * st]) * fx, b = a[(o + cols) * st] + (a[(o + cols + 1) * st] - a[(o + cols) * st]) * fx;
+        const px = img.data, inv = 1 / (S * STEP), sh = [8 / STEP, 10 / STEP];
+        const lerp = (a, gx, gy, st, off = 0) => {
+          gx = Math.max(0, Math.min(cols - 1.001, gx)); gy = Math.max(0, Math.min(rows - 1.001, gy));
+          const i = gx | 0, j = gy | 0, fx = gx - i, fy = gy - j, o = j * cols + i;
+          const t = a[o * st + off] + (a[(o + 1) * st + off] - a[o * st + off]) * fx, b = a[(o + cols) * st + off] + (a[(o + cols + 1) * st + off] - a[(o + cols) * st + off]) * fx;
           return t + (b - t) * fy;
         };
-        for (let py = 0; py < H; py++) {
-          const gy = Math.min(rows - 1.001, py * inv), j = gy | 0, fy = gy - j;
-          for (let qx = 0; qx < W; qx++) {
-            const gx = Math.min(cols - 1.001, qx * inv), i = gx | 0, fx = gx - i, o = j * cols + i, k = py * W + qx, q = k * 4;
-            lagoonColor(lerp(f, o, fx, fy, 1), lerp(dep, o, fx, fy, 2), lerp(dep.subarray(1), o, fx, fy, 2), qx / S, py / S,
-                        wob[k], mask[k], hg[k], g1[k], g2[k], c);
-            if (nightAmt > 0) { const gr = grade(c, 0.45, 0.95); for (let e = 0; e < 3; e++) n[e] = mix(c[e], gr[e], nightAmt); px[q] = n[0]; px[q + 1] = n[1]; px[q + 2] = n[2]; }
-            else { px[q] = c[0]; px[q + 1] = c[1]; px[q + 2] = c[2]; }
-            px[q + 3] = 255;
+        for (let py = 0; py < H; py++) for (let qx = 0; qx < W; qx++) {
+          const gx = qx * inv, gy = py * inv, k = py * W + qx, q = k * 4;
+          const v = lerp(f, gx, gy, 1), d = v - LP;
+          if (d < 0) {
+            for (let e = 0; e < 3; e++) c[e] = SAND[e] * pre.sand[k];
+            const slope = Math.max(-1, Math.min(1, (lerp(f, gx - sh[0], gy - sh[1], 1) - v) / 12.806249)), shoulder = sst(-40, -22, d) * (1 - sst(-12, -5, d));
+            const m = 1 + shoulder * (slope > 0 ? slope * 0.025 : slope * 0.04), wk = sst(-16.5 * pre.damp[k], -2, d + pre.gd2[k] * 2.5) * pre.wetK[k];
+            for (let e = 0; e < 3; e++) c[e] = mix(c[e] * m, WETS[e], wk);
+          } else {
+            const depth = lerp(dep, gx, gy, 2), sd = Math.max(0, depth - LP);
+            let D = sd / pre.shelf[k];
+            D *= 1 + pre.d65[k] * 0.24 * (1 - sst(120, 200, D));
+            D = Math.max(0, D + sst(90, 260, D) * pre.d320[k] * 130) + pre.gd[k] * 4;
+            const off = sst(140, 320, sd);
+            if (off > 0.001) {
+              const bank = off * (0.15 + 0.85 * sst(0.43, 0.68, pre.bank[k])), mint = 0.32 * off * sst(0.62, 0.78, pre.bank[k]);
+              if (D > 130) D -= (D - 130) * 0.72 * bank;
+              if (D > 60) D -= (D - 60) * mint;
+            }
+            rampJS(Math.max(0, D), c);
+            const tropic = sst(60, 160, D); c[1] += tropic * 4; c[2] -= tropic * 5;
+            const vis = (1 - sst(280, 450, D)) * sst(3, 14, D);
+            if (vis > 0.001) {                             // the coral, under the water's tint
+              const od = D / 450, deepK = sst(0.3, 0.9, od);
+              const a = 0.42 * (pre.rx[k] * (0.82 - 0.22 * deepK) + pre.ry[k] * (0.18 + 0.22 * deepK)) * sst(0.10, 0.32, od) * (1 - 0.65 * sst(0.58, 1, od));
+              for (let e = 0; e < 3; e++) c[e] = mix(c[e], INK[e], a * vis);
+            }
           }
+          if (nightAmt > 0) {
+            if (d < 0) { const kk = 0.55 + 0.45 * sst(-12, 3, d + pre.inl[k]); for (let e = 0; e < 3; e++) n[e] = c[e] * kk; nightGradeJS(n, n); }
+            else nightGradeJS(c, n);
+            for (let e = 0; e < 3; e++) c[e] = mix(c[e], n[e] * MOON[e] / 255, nightAmt);
+          }
+          px[q] = c[0]; px[q + 1] = c[1]; px[q + 2] = c[2]; px[q + 3] = 255;
         }
         ctx.putImageData(img, 0, 0);
       }
@@ -517,11 +707,11 @@
     const vA = c => `vec3(${(c[0] / 255).toFixed(4)}, ${(c[1] / 255).toFixed(4)}, ${(c[2] / 255).toFixed(4)})`;
     const fs = `#version 300 es
       precision highp float;
-      uniform sampler2D field; uniform vec2 res; uniform float t, night;
+      uniform sampler2D field, cover; uniform vec2 res; uniform float t, night;
       out vec4 o;
       const vec2 dims = vec2(${cols}.0, ${rows}.0);
-      const float lam = 36.0, speed = 12.0, reach = 12.0;
-      const vec3 wet = ${vA(hex(0xD8C19A))}, foam = ${vA(hex(0xFDFDF9))};
+      const float lam = 36.0, reach = 12.0, T = 4.0;
+      const vec3 wetDay = ${vA(hex(0xD9CDB7))}, foamDay = ${vA(hex(0xFDFDF9))}, foamNight = ${vA(hex(0x58C8FF))};
       float hash12(vec2 p) { vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
       float ss(float a, float b, float x) { float k = clamp((x - a) / (b - a), 0.0, 1.0); return k * k * (3.0 - 2.0 * k); }
       float vnoise(vec2 p) {
@@ -530,11 +720,101 @@
       }
       float shore(vec2 p) { return texture(field, (p / ${STEP}.0 + 0.5) / dims).r - ${LP}.0; }
       vec4 over(vec4 o, vec3 c, float a) { a = clamp(a, 0.0, 1.0); return vec4(c * a + o.rgb * (1.0 - a), a + o.a * (1.0 - a)); }
-      vec3 grade(vec3 c) { float l = dot(c, vec3(0.3, 0.59, 0.11)); return mix(c, mix(c, l * ${vA(moonC)}, 0.45) * 0.95, night); }
+      // Lagoon's soft surf (Surf.swift, soft branch): one 4 s clock per stretch of coast; the water's edge rushes up
+      // the sand, holds, slides back, and the sand it leaves dries. After dark (glow) the plankton lights it up.
+      vec4 softSurf(vec2 p, float d, vec2 n, float energy, float g1, float g2, bool glow) {
+        vec4 o = vec4(0.0);
+        if (!glow && d > lam * 1.5) return o;
+        vec3 foam = glow ? foamNight : foamDay;
+        vec2 q = p - n * d;
+        float delay = 2.2 * (vnoise(q / 150.0 + t / 60.0) - 0.5) + 0.6 * (vnoise(q / 48.0 + 5.0) - 0.5);
+        if (glow) delay += 2.6 * (vnoise(q / 100.0 + 17.0) - 0.5);
+        float ph = (t + delay) / T, id = floor(ph), a = fract(ph) * T;
+        float scal = (vnoise(q / 30.0 + 9.0) - 0.5) * 1.6;
+        float A = max(0.0, (reach * (0.78 + 0.22 * hash12(vec2(id, 3.7))) + scal) * energy);
+        float Ap = max(0.0, (reach * (0.78 + 0.22 * hash12(vec2(id - 1.0, 3.7))) + scal) * energy);
+        float r = clamp((a - 1.55) / 2.45, 0.0, 1.0);
+        float front = a < 1.35 ? -A * (1.0 - pow(1.0 - a / 1.35, 2.1)) : mix(-A, 0.0, r * r);
+        float x = d - front;
+        float hand = min(ss(0.0, 0.3, a), 1.0 - ss(T - 0.3, T, a));
+        float patchK = 1.0;
+        if (glow) {
+          patchK = ss(0.24, 0.78, vnoise(q / 120.0 + t / 55.0));
+          float rush = exp(-a / 1.05) * hand;
+          float band = exp(-abs(d - front - 3.0) / 8.5) * (1.0 - ss(15.0, 29.0, d)) * ss(-reach - 1.0, -reach + 3.0, d);
+          o = over(o, vec3(0.13, 0.39, 0.94), band * (0.035 + 0.115 * rush) * (0.45 + 0.55 * patchK) * (0.72 + 0.28 * vnoise(q / 22.0 + 31.0)) * energy);
+          if (d > -2.0) {
+            for (int k = 0; k < 2; k++) {
+              float dc = 24.0 * (1.0 - a / T) + 24.0 * float(k), wid = id + 1.0 + float(k);
+              float longN = vnoise(q / 78.0 + wid * 3.1), shortN = vnoise(q / 21.0 + wid * 7.7 + 12.0);
+              float ec = d - (dc + ss(1.0, 10.0, dc) * ((longN - 0.5) * 8.6 + (shortN - 0.5) * 2.2));
+              float w = mix(0.76, 0.49, ss(5.0, 46.0, dc)) * (0.88 + 0.24 * shortN);
+              float core = 1.0 - ss(0.2 * w, 1.45 * w, abs(ec)), skirt = 1.0 - ss(0.55 * w, 3.4 * w, abs(ec));
+              float cont = 0.035 + 0.965 * ss(0.32, 0.62, 0.56 * longN + 0.44 * shortN);
+              float Ac = mix(0.39, 0.15, ss(7.0, 45.0, dc)) * ss(0.0, 3.5, dc) * (1.0 - ss(38.0, 48.0, dc)) * cont * (0.6 + 0.4 * patchK) * energy;
+              o = over(o, vec3(0.13, 0.37, 0.91), skirt * Ac * 0.36);
+              o = over(o, vec3(0.40, 0.65, 1.0), core * Ac);
+              float split = ss(0.49, 0.78, shortN), side = hash12(vec2(wid, 19.7)) < 0.5 ? -1.0 : 1.0;
+              float branch = 1.0 - ss(0.12, 1.02, abs(ec - side * 8.6 * split * (0.6 + 0.4 * longN) * ss(3.0, 13.0, dc)));
+              o = over(o, vec3(0.32, 0.57, 0.97), branch * Ac * 0.56 * ss(0.1, 0.46, split) * (1.0 - ss(28.0, 43.0, dc)));
+            }
+          }
+          if (d > 7.0) return o;
+        }
+        if (d > 0.0 && !glow) {
+          for (int k = 0; k < 2; k++) {
+            float dc = 12.0 * (T - a) + 48.0 * float(k), wid = id + 1.0 + float(k);
+            float disp = (vnoise(p / 45.0 + wid * 3.1) - 0.5) * 2.0 * (1.0 + dc * 0.08);
+            float dd = d + disp - dc;
+            float peak = 0.55 * exp(-dc / 19.0) * ss(0.0, 3.0, dc) * energy;
+            float gaps = ss(0.47, 0.63, 1.0 - (vnoise(p / 9.0 + wid * 13.0) * 0.7 + vnoise(p / 3.2 + wid * 5.0) * 0.3));
+            float sw = 0.6 + 0.9 * (1.0 - ss(5.0, 30.0, d));
+            float crest = (1.0 - ss(sw * 0.5, sw * 1.2, abs(dd))) * peak * gaps;
+            float trail = exp(-max(dd, 0.0) / (5.0 * sw)) * step(0.0, dd) * peak * gaps * 0.48;
+            o = over(o, foam, max(max(crest, trail), step(g1, trail * 0.2) * 0.4));
+          }
+        }
+        float film = ss(-0.7, 1.1, x);
+        float kw = 0.7 + 0.7 * vnoise(q / 22.0 + id * 2.3);
+        float lip = 1.0 - ss(0.3 * kw, 1.6 * kw, abs(x - 0.65));
+        float wake = film * exp(-max(x, 0.0) / 7.2);
+        float L = 0.65 * vnoise((p - n * front * 0.65) / 2.5 + id * 7.1) + 0.35 * vnoise(q / 7.0 + id * 3.0);
+        float lace = ss(0.28 + 0.29 * r, 0.52 + 0.29 * r, L);
+        float foamA = min(1.0, 0.42 * lip + 0.4 * wake) * lace * (1.0 - 0.55 * r) * hand;
+        float wz = film * exp(-max(x - 0.4, 0.0) / 12.0) * (1.0 - 0.45 * r) * hand;
+        float fine = 0.6 * vnoise(p / 1.6 + id * 4.3) + 0.4 * vnoise(p / 4.5 + id * 2.1);
+        foamA = max(foamA, wz * ss(0.42 + 0.12 * r, 0.8, fine) * 0.42);
+        float sprayK = glow ? 0.22 : 1.0;
+        foamA = max(foamA, step(g1, wz * 0.2) * 0.3 * sprayK);
+        foamA = max(foamA, step(g2, wake * 0.16 * (1.0 + r)) * 0.4 * (1.0 - r) * sprayK);
+        if (r > 0.0) {
+          float fx = d - mix(-A, 0.0, r * r * 0.55) - 0.8;
+          float bits = ss(0.6, 0.78, vnoise(p / 3.6 + id * 11.0)) * (1.0 - ss(0.4, 1.3, abs(fx)));
+          foamA = max(foamA, bits * 0.55 * exp(-r * 2.4) * ss(0.0, 0.08, r) * hand);
+        }
+        float veil = film * exp(-max(x - 1.0, 0.0) / 13.0) * (0.55 + 0.9 * vnoise(p / 14.0 + id * 1.7)) * (1.0 - 0.6 * r) * hand;
+        float left = 1.55 + 2.45 * sqrt(clamp((d + A) / max(A, 0.01), 0.0, 1.0));
+        float wet = a < 1.55 ? film : (a < left ? 1.0 : exp(-(a - left) / 2.8));
+        wet *= ss(-A - 1.5, -A + 1.5, d);
+        float leftP = 1.55 + 2.45 * sqrt(clamp((d + Ap) / max(Ap, 0.01), 0.0, 1.0));
+        wet = max(wet, exp(-(a + T - leftP) / 2.8) * ss(-Ap - 1.5, -Ap + 1.5, d));
+        float onSand = 1.0 - ss(0.0, 4.0, d);
+        vec3 wetC = glow ? vec3(0.09, 0.31, 0.80) : wetDay;
+        vec3 sheen = glow ? vec3(0.20, 0.46, 0.91) : mix(wetDay, vec3(0.95, 0.98, 0.97), 0.22);
+        o = over(o, wetC, wet * (glow ? 0.065 : 0.23) * onSand);
+        o = over(o, sheen, film * (glow ? 0.14 : 0.33) * mix(0.3, 1.0 - 0.7 * ss(0.55, 1.0, r), hand) * onSand);
+        o = over(o, mix(sheen, foam, 0.6), veil * (glow ? 0.055 : 0.12) * onSand * energy);
+        if (glow) {
+          float fd = abs(x - 0.4), filA = hand * (0.16 + 0.84 * ss(0.32, 0.68, vnoise(q / 29.0 + id * 5.3))) * (0.48 + 0.52 * patchK) * energy;
+          o = over(o, vec3(0.15, 0.39, 0.94), 0.11 * (1.0 - ss(0.5, 2.1, fd)) * filA);
+          o = over(o, vec3(0.36, 0.65, 1.0), 0.44 * (1.0 - ss(0.15, 0.9, fd)) * filA);
+        }
+        return over(o, foam, foamA * (1.0 - ss(0.0, 3.0, d)) * energy * (glow ? 0.23 * (0.3 + 0.7 * patchK) : 1.0));
+      }
       void main() {
         vec2 p = vec2(gl_FragCoord.x, res.y - gl_FragCoord.y) / res * vec2(${VW}.0, ${VH}.0);
         float d = shore(p);
-        if (d > lam * 1.5 || d < -reach - 5.0) { o = vec4(0.0); return; }
+        if (d > (night > 0.0 ? 58.0 : lam * 1.5) || d < -reach - 5.0) { o = vec4(0.0); return; }
         // Only open water makes waves: a narrow channel or a small cove stays calm.
         float e = 5.0;
         vec2 g = vec2(shore(p + vec2(e, 0.0)) - shore(p - vec2(e, 0.0)), shore(p + vec2(0.0, e)) - shore(p - vec2(0.0, e)));
@@ -543,34 +823,17 @@
         if (energy < 0.01) { o = vec4(0.0); return; }
         vec2 gp = floor(p * 1.56);
         float g1 = hash12(gp + 0.5), g2 = hash12(gp + 7.3);
-        float along = vnoise(p / 420.0) * 1.3 + vnoise(p / 170.0 + 11.0) * 0.2;
-        vec4 c = vec4(0.0);
-        if (d > 0.0) {                                   // swells: faint far out, whiter as they near the beach
-          float fr = fract((d + t * speed) / lam + along), dpx = min(fr, 1.0 - fr) * lam;
-          float vis = (1.0 - ss(lam * 0.45, lam * 1.4, d)) * ss(0.0, 3.0, d) * energy;
-          float brk = 1.0 - ss(5.0, 30.0, d), cw = 0.85 * (1.0 + 0.6 * brk);
-          float crest = (1.0 - ss(cw * 0.55, cw * 1.7, dpx)) * vis * (0.3 + 0.55 * brk);
-          float trail = exp(-fr * lam / (5.0 * cw)) * vis * (0.12 + 0.3 * brk);
-          c = over(c, foam, max(crest, step(g1, trail) * 0.85));
-        }
-        float uS = t * speed / lam + along, fu = fract(uS), cyc = floor(uS);
-        float wetMark = 0.0, film = 0.0, edge = 0.0, spray = 0.0;
-        for (int j = 0; j < 3; j++) {                    // three washes overlap, each a cycle older
-          float a = fu + float(j);
-          float amp = reach * energy * (0.55 + 0.45 * hash12(vec2(cyc - float(j), 3.7)));
-          float front = a < 0.45 ? mix(1.5, -amp, 1.0 - pow(1.0 - a / 0.45, 2.2)) : mix(-amp, 1.5, ss(0.45, 1.4, a));
-          wetMark = max(wetMark, ss(-amp - 3.0, -amp + 9.0, d) * ss(0.2, 0.5, a) * (1.0 - ss(0.5, 2.8, a)));
-          float alpha = a < 0.45 ? 1.0 : 1.0 - ss(0.45, 1.4, a);
-          film = max(film, ss(front - 1.0, front + 1.0 + 14.0 * ss(0.45, 1.1, a), d) * alpha);
-          float edgeK = a < 0.45 ? 1.0 : 1.0 - ss(0.45, 1.0, a), dd = d - front;
-          edge = max(edge, (1.0 - ss(0.5, 1.4, abs(dd - 0.7))) * edgeK);
-          spray = max(spray, exp(-max(dd, 0.0) / 3.2) * ss(front - 1.0, front + 1.0, d) * edgeK * 0.45);
-        }
-        float onSand = 1.0 - ss(0.0, 4.0, d);
-        c = over(c, wet, wetMark * 0.3 * onSand);
-        c = over(c, mix(wet, vec3(0.95, 0.98, 0.97), 0.22), film * 0.42 * onSand);
-        c = over(c, foam, max(edge * 0.9, step(g2, spray) * 0.9) * (1.0 - ss(0.0, 2.5, d)) * energy);
-        o = vec4(c.a > 0.0 ? grade(c.rgb / c.a) * c.a : c.rgb, c.a);
+        // By day the wash; after dark the glowing surf (crossfaded while the light changes).
+        vec4 dayO = night < 1.0 ? softSurf(p, d, n, energy, g1, g2, false) : vec4(0.0);
+        vec4 nightO = night > 0.0 ? softSurf(p, d, n, energy, g1, g2, true) : vec4(0.0);
+        o = dayO * (1.0 - night) + nightO * night;
+        // Nothing over the palms standing in the sand or their shadows (Surf.swift surfMask): after dark kept a point
+        // clear of them, or a fine frond's edges would light up.
+        vec2 cu = p / vec2(${VW}.0, ${VH}.0), px = vec2(0.9) / vec2(${VW}.0, ${VH}.0);
+        float c = texture(cover, cu).a;
+        if (night > 0.0) c = max(c, night * max(max(texture(cover, cu + vec2(px.x, 0.0)).a, texture(cover, cu - vec2(px.x, 0.0)).a),
+                                                  max(texture(cover, cu + vec2(0.0, px.y)).a, texture(cover, cu - vec2(0.0, px.y)).a)));
+        o *= 1.0 - c;
       }`;
     const sh = (type, src) => { const x = gl.createShader(type); gl.shaderSource(x, src); gl.compileShader(x); return gl.getShaderParameter(x, gl.COMPILE_STATUS) ? x : null; };
     const v = sh(gl.VERTEX_SHADER, `#version 300 es
@@ -586,10 +849,16 @@
     for (const [k, val] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, val);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.R16F, cols, rows, 0, gl.RED, gl.FLOAT, new Float32Array(N));
     if (gl.getError() !== gl.NO_ERROR) return null;
+    gl.uniform1i(gl.getUniformLocation(prog, "field"), 0); gl.uniform1i(gl.getUniformLocation(prog, "cover"), 1);
+    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+    for (const [k, val] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, val);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
+    gl.activeTexture(gl.TEXTURE0);
     const uRes = gl.getUniformLocation(prog, "res"), uT = gl.getUniformLocation(prog, "t"), uNight = gl.getUniformLocation(prog, "night");
     return {
       resize(w, h) { cv.width = w; cv.height = h; gl.viewport(0, 0, w, h); gl.uniform2f(uRes, w, h); },
       field(fl) { gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, cols, rows, gl.RED, gl.FLOAT, fl); },
+      cover(cvs) { gl.activeTexture(gl.TEXTURE1); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, cvs); gl.activeTexture(gl.TEXTURE0); },
       draw(t, nightAmt) { gl.uniform1f(uT, t); gl.uniform1f(uNight, nightAmt); gl.drawArrays(gl.TRIANGLES, 0, 3); }
     };
   }
@@ -617,39 +886,66 @@
   }
 
   // ---------- Artwork ----------
-  const art = {}, ART = "?v=3";   // bump when the sprites are re-exported, so browsers fetch the new ones
+  const art = {}, ART = "?v=5";   // bump when the sprites are re-exported, so browsers fetch the new ones
   const loadImg = src => new Promise(res => { const im = new Image(); im.decoding = "async"; im.onload = () => res(im); im.onerror = () => res(null); im.src = src; });
-  const names = ["shell0", "shell1", "lantern", "lantern-night", "floatLantern", "floatLantern-night", "campfire", "campfire-night", "solarPanel", "planter", "waterTank"];
-  for (let k = 0; k < 6; k++) names.push(`palm${k}`);
+  const names = ["campfire", "campfire-night", "solarPanel", "planter", "waterTank"];
+  for (let k = 0; k < 6; k++) names.push(`fpalm${k}`, `fpalm${k}-moon`);
   for (let k = 0; k < 3; k++) names.push(`roofUnit${k}`);
-  // Swimmers and kayaks: every variant's frames, as sprites.json lists them.
-  const loadArt = () => {
-    for (const kind of ["swimmer", "kayak"]) meta[kind].forEach((m, v) => { for (let f = 0; f < m.frames; f++) names.push(`${kind}${v}-${f}`); });
-    return Promise.all(names.map(n => loadImg(`/sprites/${n}.png${ART}`).then(im => { art[n] = im; })));
-  };
+  const loadArt = () => Promise.all(names.map(n => loadImg(`/sprites/${n}.png${ART}`).then(im => { art[n] = im; })));
   // Each scene's moving life, fetched the first time the scene is shown (or preloaded once the page settles).
   const SCENE_ART = {
     arcs: [],
-    lagoon: ["gull-0", "gull-1", "gull-shadow-0", "gull-shadow-1", "cloudShadow"],
+    lagoon: ["lgull", "lgull-shadow", "cloudShadow"],
     meadow: ["lumps", "kiteKid-0", "kiteKid-1", "kiteKid-kite", "cat-0", "cat-1", "drift0", "drift1", "drift2", "drift0-shadow", "drift1-shadow",
              "drift2-shadow", "butterfly0", "butterfly1", "butterfly2", "butterfly3", "firefly", "songbird-shadow-0", "songbird-shadow-1"],
     metro: ["headlights", "crow-0", "crow-1", "crow-shadow-0", "crow-shadow-1", "cloudShadow"]
   };
   for (let v = 0; v < 3; v++) SCENE_ART.meadow.push(`songbird${v}-0`, `songbird${v}-1`);
   const sceneArt = {};
-  const artFor = id => id === "metro" ? SCENE_ART.metro.concat(meta.cars.map((_, k) => `car${k}`)) : SCENE_ART[id];
+  // Lagoon's sea life: each kind's frames in one strip (day and night), shadows, after-dark halos, the jellies.
+  const seaArt = () => {
+    const out = ["jelly-bell", "jelly-arms", "jellyn-bell", "jellyn-arms", "plankton"];
+    for (const kind of ["fkayak", "turtle", "ray"]) {
+      out.push(`${kind}-halo`);
+      for (const m of meta.lagoon[kind]) { out.push(m.tag); if (m.shadow) out.push(`${m.tag}-shadow`); }
+    }
+    return out;
+  };
+  const artFor = id => id === "metro" ? SCENE_ART.metro.concat(meta.cars.map((_, k) => `car${k}`)) : id === "lagoon" ? SCENE_ART.lagoon.concat(seaArt()) : SCENE_ART[id];
   const loadSceneArt = id => sceneArt[id] || (sceneArt[id] = Promise.all(artFor(id).map(n => art[n] ? 0 : loadImg(`/sprites/${n}.png${ART}`).then(im => { art[n] = im; }))));
   // Cloud Meadow's night multiplies everything below its lights by the moon colour (the ground image has it
   // already); moving things get a moonlit copy of their sprite, faded in with the night.
+  // (Lagoon's moonlight is its own, #9AAAE0: palms and sea life after dark, as under the app's moonlight layer.)
   const moonlit = {};
-  function moonlitArt(name) {
-    if (moonlit[name]) return moonlit[name];
+  function moonlitArt(name, col = "#8597d0") {
+    const key = name + col;
+    if (moonlit[key]) return moonlit[key];
     const im = art[name]; if (!im) return null;
     const c = document.createElement("canvas"); c.width = im.naturalWidth; c.height = im.naturalHeight;
     const x = c.getContext("2d");
-    x.drawImage(im, 0, 0); x.globalCompositeOperation = "multiply"; x.fillStyle = "#8597d0"; x.fillRect(0, 0, c.width, c.height);
-    x.globalCompositeOperation = "destination-in"; x.drawImage(im, 0, 0);
-    return moonlit[name] = c;
+    // Each pixel's color times the moonlight, its transparency untouched (a "multiply" fill would wash the
+    // see-through pixels, like a palm's faint shadow, toward the moon's own color).
+    x.drawImage(im, 0, 0);
+    const d = x.getImageData(0, 0, c.width, c.height), p = d.data, m = [1, 3, 5].map(i => parseInt(col.slice(i, i + 2), 16) / 255);
+    for (let i = 0; i < p.length; i += 4) { p[i] *= m[0]; p[i + 1] *= m[1]; p[i + 2] *= m[2]; }
+    x.putImageData(d, 0, 0);
+    return moonlit[key] = c;
+  }
+  const LAGOON_MOON = "#9AAAE0";
+  // Where the palms and their shadows stand, for the surf to keep off (the app's ShoreMap.cover), at half a pixel a
+  // point; redrawn only when a palm comes, goes, or fades.
+  let coverKey = "", coverCv = null;
+  function palmCover(key) {
+    coverKey = key;
+    if (!coverCv) { coverCv = document.createElement("canvas"); coverCv.width = VW / 2; coverCv.height = VH / 2; }
+    const x = coverCv.getContext("2d"); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, coverCv.width, coverCv.height);
+    x.setTransform(.5, 0, 0, .5, 0, 0);
+    for (const p of key.split(";")) {
+      if (!p) continue;
+      const [k, px, py, z, a] = p.split(",").map(Number);
+      x.globalAlpha = a; x.drawImage(art[`fpalm${k}`], px - 64 * z, py - 80 * z, 128 * z, 128 * z);
+    }
+    surf.cover(coverCv); surfAt = -1;
   }
   function drawLit(ctx, name, x, y, w, h) {
     const im = art[name]; if (!im) return;
@@ -694,11 +990,7 @@
   function propKind(c, v) {
     if (sceneId === "lagoon") {
       const P = 62;
-      if (v > P - 36 && v <= P - 17 && c.a < 0.035) return "palm";
-      if (v > 6 && v <= P - 17 && c.b < 0.015) return "shell";
-      if (nightAmt > 0.02 && v < P - 18 && v > P - 32 && c.b > 0.95) return "lantern";
-      if (nightAmt > 0.02 && v > P + 50 && c.b > 0.998) return "floatLantern";
-      return null;
+      return v > P - 36 && v <= P - 17 && c.a < 0.035 ? "palm" : null;
     }
     if (sceneId === "metro") {
       const P = 52;
@@ -760,7 +1052,7 @@
     p.edge = inside < p.r * 1.6;
     return p.big ? inside > p.r * 1.05 : inside > p.r * 0.45 && inside < BAND;
   };
-  function settlePuffs(f) { for (const p of puffCells) p.k = p.k0 = p.k1 = inCloud(f, p) ? 1 : 0; }
+  function settlePuffs(f) { for (const p of puffCells) { p.k = p.k0 = p.k1 = inCloud(f, p) ? 1 : 0; p.leg = null; } }   // (no finished leg kept: it holds a whole field)
   function aimPuffs(f, leg) { for (const p of puffCells) { const k1 = inCloud(f, p) ? 1 : 0; if (k1 !== p.k1) { p.k0 = p.k; p.k1 = k1; p.leg = leg; } } }
   function stepPuffs(now) {
     for (const p of puffCells) if (p.k0 !== p.k1 && p.leg) {
@@ -999,39 +1291,7 @@
     retireLife(cur);
   }
 
-  // ---------- Swimmers and kayaks (Lagoon) ----------
-  let meta = null, walkers = [];
-  function spawnWalkers(f) {
-    walkers = [];
-    if (sceneId !== "lagoon" || !meta) return;
-    for (const [kind, n, minV] of [["swimmer", 6, 92], ["kayak", 2, 122]]) for (let k = 0; k < n; k++) {
-      for (let tries = 0; tries < 200; tries++) {
-        const x = 40 + Math.random() * (VW - 80), y = 60 + Math.random() * (VH - 120);
-        if (sampleV(f, x, y) > minV + 20 && !walkers.some(w => Math.hypot(w.x - x, w.y - y) < 90)) {
-          walkers.push({ kind, v: k % 3, m: meta[kind][k % 3], x, y, minV, dir: Math.random() * Math.PI * 2, phase: Math.random() * 3, alpha: 0 });
-          break;
-        }
-      }
-    }
-  }
-  function stepWalkers(f, dt) {
-    for (const w of walkers) {
-      const sp = w.m.speed * (w.kind === "swimmer" ? 1.6 : 1);
-      const ahead = sampleV(f, w.x + Math.cos(w.dir) * 40, w.y + Math.sin(w.dir) * 40);
-      const nx = w.x + Math.cos(w.dir) * sp * dt, ny = w.y + Math.sin(w.dir) * sp * dt;
-      if (ahead < w.minV || nx < 30 || ny < 40 || nx > VW - 30 || ny > VH - 30) w.dir += (0.9 + Math.random()) * dt * 2.2;
-      else { w.x = nx; w.y = ny; w.dir += (Math.random() - 0.5) * 0.15 * dt; }
-      const target = sampleV(f, w.x, w.y) > w.minV - 10 ? 1 : 0;
-      w.alpha += (target - w.alpha) * Math.min(1, dt * 2.5);
-      if (w.alpha < 0.02 && target === 0) {          // land rose under it: swim off somewhere else
-        for (let tries = 0; tries < 60; tries++) {
-          const x = 40 + Math.random() * (VW - 80), y = 60 + Math.random() * (VH - 120);
-          if (sampleV(f, x, y) > w.minV + 20) { w.x = x; w.y = y; break; }
-        }
-      }
-      w.phase += dt;
-    }
-  }
+  let meta = null;
 
   // ---------- The rest of the life (SceneController's rebuildAmbient / rebuildActors / launchFlock) ----------
   const rand = (a, b) => a + Math.random() * (b - a);
@@ -1079,13 +1339,34 @@
     return null;
   }
   const pathMin = (p, f) => { let m = 1e9; for (let i = 0; i < p.pts.length; i += 2) m = Math.min(m, sampleV(f, p.pts[i][0], p.pts[i][1])); return m; };
+  const JELLY = { w: 120, h: 90, speed: 3, scale: 1, frames: 1, frameTime: 1 };
   function planWalkers(f, fresh) {
+    const dark = nightAmt >= 0.5;
     for (const spec of sc.walkers || []) {
-      if (paths.some(w => w.spec === spec && w.target === 1)) continue;
-      const avoid = paths.filter(w => w.target === 1).flatMap(w => w.path.raw);
-      const path = wanderPath(spec, f, avoid);
-      if (path) paths.push({ spec, m: meta[spec.kind], path, d: rand(0, path.total), i: 0, alpha: fresh ? 1 : 0, target: 1, phase: rand(0, 3) });
+      const want = spec.day && dark ? 0 : (dark && spec.nightN) || spec.n || 1;
+      for (let k = paths.filter(w => w.spec === spec && w.target === 1).length; k < want; k++) {
+        const avoid = paths.filter(w => w.target === 1).flatMap(w => w.path.raw);
+        const path = wanderPath(spec, f, avoid);
+        if (!path) break;
+        const w = { spec, path, d: rand(0, path.total), i: 0, alpha: fresh ? 1 : 0, target: 1, phase: rand(0, 3) };
+        if (sc.sea) {
+          const list = spec.kind === "jelly" ? null : meta.lagoon[spec.kind], days = list && list.filter(e => !e.night), m = days && days[k % days.length];
+          Object.assign(w, list ? { m, night: list.find(e => e.tag === m.tag + "n") } : { m: JELLY, jellies: jellyGroup(!dark) },
+                        { dark, trail: [], every: rand(24, 36), off: rand(0, 36) });
+        } else w.m = meta[spec.kind];
+        paths.push(w);
+      }
     }
+  }
+  // LagoonLife jellies (SceneController.jellyGroup): a loose group of bells of different sizes, each on its own beat.
+  function jellyGroup(day) {
+    const n = day ? 3 : 3 + Math.floor(Math.random() * 2.99), near = day ? 22 : 26, far = day ? 40 : 48, spots = [[14, 0]];
+    for (let t = 0; t < 200 && spots.length < n; t++) {
+      const p = [14 - rand(14, 58), rand(-30, 30)];
+      if (spots.every(q => Math.hypot(q[0] - p[0], q[1] - p[1]) >= near) && spots.some(q => Math.hypot(q[0] - p[0], q[1] - p[1]) <= far)) spots.push(p);
+    }
+    return spots.map((p, k) => ({ x: p[0], y: p[1], sc: k === 0 ? 1 : rand(0.55, 1), rot: rand(-0.44, 0.44), T: rand(2.1, 2.9), ph: rand(0, 3),
+                                  dx: rand(-4, 4), dy: rand(-6, 6), dT: rand(8, 12), dO: rand(0, 12), vT: rand(6, 9), vO: rand(0, 9) }));
   }
 
   // Cars (Renderer.carRoutes): straight runs along the lanes of open road, up to 14 at a time.
@@ -1126,7 +1407,7 @@
     for (const w of paths) if (w.target === 1 && pathMin(w.path, f) <= w.spec.minV) w.target = 0;
     if (sc.cars) { const ok = new Set(carRoutes(f).map(routeKey)); for (const c of cars) if (!ok.has(c.key)) c.target = 0; }
   }
-  function settleLife(f) { planWalkers(f, false); if (sc.cars) planCars(f, false); }
+  function settleLife(f) { retireLife(f); planWalkers(f, false); if (sc.cars) planCars(f, false); }   // (routes planned mid-move are checked against where it landed)
 
   function newBug(kind, age) {
     const b = { kind, x: rand(0, VW), y: rand(0, VH), dir: rand(0, Math.PI * 2), age, out: 1 };
@@ -1147,16 +1428,21 @@
       const dur = (VW + d.w * 1.5) / rand(3.5, 5.5);
       drifts.push({ i, w: d.w, h: d.h, y: VH * rand(0.15, 0.85), dur, off: dur * (i / 3 + 0.12) });
     });
-    planWalkers(f, true);
+    planWalkers(f, true); seaDark = nightAmt >= 0.5;
     if (sc.cars) planCars(f, true);
     if (sc.flutter && nightAmt < 0.5) for (let i = 0; i < 34; i++) bugs.push(newBug("b", rand(0, 16)));
   }
 
   const turn = (from, to) => { const d = (to - from) % (2 * Math.PI); return d > Math.PI ? d - 2 * Math.PI : d < -Math.PI ? d + 2 * Math.PI : d; };
+  let seaDark = false;
   function stepLife(f, dt) {
     lifeT += dt;
+    // Lagoon by dark: the kayaks go home and the jellies come up; its life starts over in the night's colours.
+    if (sc.sea && meta && (nightAmt >= 0.5) !== seaDark) { seaDark = !seaDark; for (const w of paths) w.target = 0; planWalkers(cur || f, false); }   // (mid-move: routes in the coast it's heading for)
+    const fd = reduceMotion ? 1e9 : dt;   // (with Reduce Motion nothing moves, so comings and goings are instant)
     for (const w of paths) {
-      w.alpha = Math.max(0, Math.min(1, w.alpha + (w.target ? dt : -dt) / 0.8));
+      if (w.trail) stepTrail(w, dt);
+      w.alpha = Math.max(0, Math.min(1, w.alpha + (w.target ? fd : -fd) / 0.8));
       w.d += w.m.speed * dt; w.phase += dt;
       if (w.d >= w.path.total) { w.d %= w.path.total; w.i = 0; }
       while (w.i < w.path.len.length - 2 && w.path.len[w.i + 1] < w.d) w.i++;
@@ -1168,21 +1454,24 @@
       w.hd = w.hd === undefined ? target : w.hd + turn(w.hd, target) * Math.min(1, dt * 3);
     }
     paths = paths.filter(w => w.target || w.alpha > 0);
-    for (const c of cars) { c.u = (c.u + dt / c.dur) % 1; c.alpha = Math.max(0, Math.min(1, c.alpha + (c.target ? dt / 0.8 : -dt / 0.5))); }
+    for (const c of cars) { c.u = (c.u + dt / c.dur) % 1; c.alpha = Math.max(0, Math.min(1, c.alpha + (c.target ? fd / 0.8 : -fd / 0.5))); }
     cars = cars.filter(c => c.target || c.alpha > 0);
     // Birds pass over every so often, in daylight.
-    if (sc.birds && !reduceMotion && lifeT > nextFlock) {
+    if (sc.birds && meta && !reduceMotion && lifeT > nextFlock) {   // (meta: not before the sprites' sizes have loaded)
       nextFlock = lifeT + rand(25, 70);
       if (nightAmt < 0.55) {
         const angle = rand(0, Math.PI * 2), cx = VW * rand(0.25, 0.75), cy = VH * rand(0.25, 0.75), reach = Math.hypot(VW, VH) / 2 + 80;
-        const birds = [], size = sc.birds === "gull" ? 24 : 16, spread = sc.birds === "gull" ? 1.2 : 1;
+        // (Lagoon's gulls, as the app flies them: 30 pt, two to four wingbeats then a two-to-four-second glide, each
+        // bird drifting a few points within the flock.)
+        const flat = sc.birds === "gull", birds = [], size = flat ? meta.lgull.size : 16, spread = flat ? size / 20 : 1;
         for (let i = 0, n = Math.floor(rand(2, 6)); i < n; i++) {
-          const row = Math.floor((i + 1) / 2), side = i % 2 === 0 ? 1 : -1;
-          birds.push({ x: (-row * 14 + rand(-3, 3)) * spread, y: (side * row * 12 + rand(-3, 3)) * spread, flap: rand(0.28, 0.4), off: rand(0, 0.4) });
+          const row = Math.floor((i + 1) / 2), side = i % 2 === 0 ? 1 : -1, beats = Math.floor(rand(2, 5)), hold = Math.floor(rand(48, 97));
+          birds.push({ x: (-row * 14 + rand(-3, 3)) * spread, y: (side * row * 12 + rand(-3, 3)) * spread, flap: rand(0.28, 0.4), off: rand(0, 0.4),
+                       beats, loop: beats * meta.lgull.frames + hold, start: rand(0, 200), dx: rand(-4, 4), dy: rand(-4, 4), dp: rand(2.5, 4.5), dph: rand(0, 6) });
         }
         flocks.push({ angle, x0: cx - Math.cos(angle) * reach, y0: cy - Math.sin(angle) * reach, x1: cx + Math.cos(angle) * reach,
                       y1: cy + Math.sin(angle) * reach, t: 0, dur: 2 * reach / rand(55, 80), birds, size,
-                      img: sc.birds === "songbird" ? `songbird${Math.floor(rand(0, 3))}` : sc.birds, shadow: `${sc.birds}-shadow` });
+                      img: sc.birds === "songbird" ? `songbird${Math.floor(rand(0, 3))}` : flat ? "lgull" : sc.birds, shadow: flat ? "lgull-shadow" : `${sc.birds}-shadow`, flat });
       }
     }
     for (const fl of flocks) fl.t += dt;
@@ -1200,9 +1489,79 @@
     }
   }
 
+  const walkerAt = w => {
+    const p = w.path, i = w.i, a = p.pts[i], b = p.pts[i + 1] || a, seg = (p.len[i + 1] || 0) - p.len[i] || 1, t = Math.min(1, (w.d - p.len[i]) / seg);
+    return [mix(a[0], b[0], t), mix(a[1], b[1], t), w.hd ?? Math.atan2(b[1] - a[1], b[0] - a[0])];
+  };
+  // After dark, the plankton lights up behind the sea life now and then, and always behind a kayak, whose wake
+  // spreads as it fades (SceneController's "waked" emitter).
+  function stepTrail(w, dt) {
+    const boat = w.spec.kind === "fkayak";
+    const on = !w.dark || w.m === JELLY ? 0 : boat ? 1 : (u => sst(0.55, 0.6, u) * (1 - sst(0.9, 0.95, u)))(((lifeT + w.off) / w.every) % 1);
+    w.debt = (w.debt || 0) + (boat ? 8 : 12) * on * dt;
+    if (w.debt >= 1 && w.alpha > 0.5) {
+      const [x, y] = walkerAt(w);
+      for (; w.debt >= 1; w.debt--) {
+        const h = rand(0, Math.PI * 2), v = Math.max(0, boat ? 1.6 + rand(-1.2, 1.2) : 1.2 + rand(-1.5, 1.5));
+        w.trail.push(boat ? { x, y, vx: Math.cos(h) * v, vy: Math.sin(h) * v, age: 0, life: 8 + rand(-1, 1), s: 0.3 + rand(-0.18, 0.18), a: 0.66 + rand(-0.2, 0.2), grow: 0.025, fade: 0.082 }
+                          : { x, y, vx: Math.cos(h) * v, vy: Math.sin(h) * v, age: 0, life: 6 + rand(-0.6, 0.6), s: 0.22 + rand(-0.06, 0.06), a: 0.65 + rand(-0.2, 0.2), grow: -0.03, fade: 0.11 });
+      }
+    }
+    for (const q of w.trail) { q.x += q.vx * dt; q.y += q.vy * dt; q.age += dt; }
+    w.trail = w.trail.filter(q => q.age < q.life && q.a - q.fade * q.age > 0);
+  }
+  // A keyframed beat (values at keyTimes 0, 0.19, 0.46, 1), eased between keys.
+  const beat = (vals, u) => { const K = [0, 0.19, 0.46, 1]; let k = 0; while (k < 2 && u > K[k + 1]) k++; return mix(vals[k], vals[k + 1], sst(K[k], K[k + 1], u)); };
+  function drawSea(ctx, w) {
+    const [x, y, hd] = walkerAt(w), m = w.m, N = w.dark && w.night ? nightAmt : 0, A = w.alpha;
+    if (w.jellies) {
+      const day = !w.dark, bell = art[day ? "jelly-bell" : "jellyn-bell"], arms = art[day ? "jelly-arms" : "jellyn-arms"];
+      if (!bell || !arms) return;
+      ctx.save(); ctx.globalAlpha = A; ctx.translate(x, y); ctx.rotate(hd);
+      for (const j of w.jellies) {
+        const u = ((lifeT + j.ph) / j.T) % 1, ua = ((lifeT + j.ph - 0.25 + j.T) / j.T) % 1, dr = (1 - Math.cos((lifeT + j.dO) / j.dT * Math.PI)) / 2;
+        ctx.save(); ctx.translate(j.x + j.dx * dr, j.y + j.dy * dr);
+        ctx.rotate(j.rot + 0.15 * Math.sin((lifeT + j.vO) / j.vT * Math.PI)); ctx.scale(j.sc, j.sc);
+        ctx.translate(beat(day ? [0, 1.7, 2, 0] : [0, 2.5, 3, 0], u), 0);
+        ctx.save(); ctx.scale(1, beat(day ? [1, 0.88, 0.86, 1] : [1, 0.85, 0.82, 1], ua)); ctx.drawImage(arms, -32, -20, 64, 40); ctx.restore();
+        ctx.scale(beat(day ? [1, 1.06, 1.04, 1] : [1, 1.08, 1.05, 1], u), beat(day ? [1, 0.8, 0.85, 1] : [1, 0.72, 0.8, 1], u));
+        ctx.drawImage(bell, -20, -20, 40, 40);
+        ctx.restore();
+      }
+      ctx.restore(); return;
+    }
+    const frame = Math.floor(w.phase / m.frameTime) % m.frames;
+    const strip = (tag, moon) => moon ? moonlitArt(tag, LAGOON_MOON) : art[tag];
+    const sprite = (tag, a, moon, dx = 0, dy = 0, whole = false) => {
+      const im = strip(tag, moon); if (!im || a <= 0.003) return;
+      ctx.save(); ctx.globalAlpha = A * a; ctx.translate(x + dx, y + dy); if (m.rotates) ctx.rotate(hd);
+      if (whole) ctx.drawImage(im, -m.w / 2, -m.h / 2, m.w, m.h);
+      else { const fw = im.width / m.frames; ctx.drawImage(im, frame * fw, 0, fw, im.height, -m.w / 2, -m.h / 2, m.w, m.h); }
+      ctx.restore();
+    };
+    if (m.shadow) {
+      sprite(`${m.tag}-shadow`, 1 - N, false, m.shadow[0], m.shadow[1], true);
+      if (N > 0) sprite(`${w.night.tag}-shadow`, N, true, m.shadow[0], m.shadow[1], true);
+    }
+    if (N > 0) {
+      const dot = moonlitArt("plankton", LAGOON_MOON);
+      if (dot && w.trail.length) {
+        ctx.save(); ctx.globalCompositeOperation = "lighter";
+        for (const q of w.trail) {
+          const r = Math.max(0, q.s + q.grow * q.age) * 12, a = (q.a - q.fade * q.age) * N * A;
+          if (r > 0 && a > 0) { ctx.globalAlpha = a; ctx.drawImage(dot, q.x - r, q.y - r, 2 * r, 2 * r); }
+        }
+        ctx.restore();
+      }
+      sprite(`${w.spec.kind}-halo`, N, true, 0, 0, true);
+    }
+    sprite(m.tag, 1 - N, false); if (N > 0) sprite(w.night.tag, N, true);
+  }
+
   function drawMoving(ctx) {   // below the clouds under the icons: walkers, traffic, cloud shadows, drifting clouds
     for (const w of paths) {
       if (w.alpha <= 0) continue;
+      if (sc.sea) { drawSea(ctx, w); continue; }
       const p = w.path, i = w.i, a = p.pts[i], b = p.pts[i + 1] || a, seg = (p.len[i + 1] || 0) - p.len[i] || 1, t = Math.min(1, (w.d - p.len[i]) / seg);
       const x = mix(a[0], b[0], t), y = mix(a[1], b[1], t), m = w.m, frame = Math.floor(w.phase / m.frameTime) % m.frames;
       ctx.save(); ctx.globalAlpha = w.alpha; ctx.translate(x, y); ctx.rotate(w.hd ?? Math.atan2(b[1] - a[1], b[0] - a[0])); ctx.scale(m.scale, m.scale);
@@ -1279,17 +1638,27 @@
     const L = skyCv.width / VW;
     sctx.setTransform(1, 0, 0, 1, 0, 0); sctx.clearRect(0, 0, skyCv.width, skyCv.height);
     sctx.setTransform(L, 0, 0, L, 0, 0); sctx.imageSmoothingQuality = "high";
-    for (const fl of flocks) {
+    const birdsA = 1 - sst(0.3, 0.55, nightAmt);   // no birds after dark: any still crossing fade out
+    for (const fl of birdsA > 0 ? flocks : []) {
       const u = fl.t / fl.dur, x = mix(fl.x0, fl.x1, u), y = mix(fl.y0, fl.y1, u), s = fl.size;
+      sctx.globalAlpha = birdsA;
       for (const [dx, dy, kind] of [[26, 34, "-shadow"], [0, 0, ""]]) {
         sctx.save(); sctx.translate(x + dx, y + dy); sctx.rotate(fl.angle);
         for (const b of fl.birds) {
+          if (fl.flat) {
+            const sheet = art[kind ? fl.shadow : fl.img], n = meta.lgull.frames; if (!sheet) continue;
+            const k = Math.floor(b.start + fl.t * meta.lgull.fps) % b.loop, pose = k < b.beats * n ? k % n : 0, fw = sheet.naturalWidth / n;
+            const e = 0.5 - 0.5 * Math.cos(Math.PI * fl.t / b.dp + b.dph);   // (eased there and back)
+            sctx.drawImage(sheet, pose * fw, 0, fw, sheet.naturalHeight, b.x + b.dx * e - s / 2, b.y + b.dy * e - s / 2, s, s);
+            continue;
+          }
           const im = art[`${kind ? fl.shadow : fl.img}-${Math.floor((fl.t + b.off) / (b.flap / 2)) % 2}`];
           if (im) sctx.drawImage(im, b.x - s / 2, b.y - s / 2, s, s);
         }
         sctx.restore();
       }
     }
+    sctx.globalAlpha = 1;
     const glow = 0.15 + nightAmt * 0.85;
     for (const b of bugs) {
       const im = art[b.img]; if (!im) continue;
@@ -1314,16 +1683,7 @@
     const L = lifeCv.width / VW;
     lctx.setTransform(1, 0, 0, 1, 0, 0); lctx.clearRect(0, 0, lifeCv.width, lifeCv.height);
     lctx.setTransform(L, 0, 0, L, 0, 0); lctx.imageSmoothingQuality = "high";   // smooth downscaling of the 3x sprites
-    for (const w of walkers) {
-      if (w.alpha < 0.01) continue;
-      const im = art[`${w.kind}${w.v}-${Math.floor(w.phase / w.m.frameTime) % w.m.frames}`]; if (!im) continue;
-      const sw = w.m.w * w.m.scale, sh = w.m.h * w.m.scale;
-      lctx.save(); lctx.globalAlpha = w.alpha; lctx.translate(w.x, w.y);
-      if (w.m.rotates) lctx.rotate(w.dir);
-      lctx.drawImage(im, -sw / 2, -sh / 2, sw, sh);
-      lctx.restore();
-    }
-    const cells = cellsFor[sceneId] || [], k = Math.min(1, dt * 5), glows = [];
+    const cells = cellsFor[sceneId] || [], k = Math.min(1, dt * 5);
     if (sceneId === "meadow") for (const c of campfires) {   // after dark, a few campfires out in the open
       c.alpha += ((sampleV(f, c.x, c.y) > 90 ? 1 : 0) - c.alpha) * k;
       const a = c.alpha * nightAmt;
@@ -1333,30 +1693,36 @@
       lctx.globalCompositeOperation = "source-over"; lctx.globalAlpha = 1;
     }
     if (sceneId !== "lagoon") drawMoving(lctx);   // the walkers, then the clouds drifting high over everything
+    let palmKey = "";
     for (const c of cells) {
       // A prop that won't be there once a move lands leaves right away; arriving ones wait for the ground.
       const here = propKind(c, sampleV(f, c.x, c.y)), kind = morph && here && !propKind(c, sampleV(cur, c.x, c.y)) ? null : here;
       if (kind !== c.shown && c.alpha < 0.03) c.shown = kind;
       c.alpha += ((kind && kind === c.shown ? 1 : 0) - c.alpha) * k;
       if (!c.shown || c.alpha < 0.01) continue;
-      const name = c.shown === "palm" ? `palm${c.kind}` : c.shown === "shell" ? `shell${c.kind & 1}` : c.shown === "roofUnit" ? `roofUnit${c.kind % 3}` : c.shown;
+      if (c.shown === "palm") {
+        // A flat palm leaning out over the water (Lagoon2: 0–2 lean left, 3–5 right), 27–34 pt; after dark, the
+        // moonlit grade over it.
+        const k = c.kind % 3 + (sampleV(f, c.x + 40, c.y) - sampleV(f, c.x - 40, c.y) < 0 ? 0 : 3), z = mix(27, 34, c.b) / 26;
+        if (!art[`fpalm${k}`]) continue;
+        // (Day and night crossfade: the night palm has no daytime shadow, and nothing of the day one shows through.)
+        lctx.globalAlpha = c.alpha * (1 - nightAmt); lctx.drawImage(art[`fpalm${k}`], c.x - 64 * z, c.y - 80 * z, 128 * z, 128 * z);
+        const moon = nightAmt > 0.005 && moonlitArt(`fpalm${k}-moon`, LAGOON_MOON);
+        if (moon) { lctx.globalAlpha = c.alpha * nightAmt; lctx.drawImage(moon, c.x - 64 * z, c.y - 80 * z, 128 * z, 128 * z); }
+        palmKey += `${k},${c.x | 0},${c.y | 0},${z.toFixed(3)},${c.alpha.toFixed(2)};`;
+        continue;
+      }
+      const name = c.shown === "roofUnit" ? `roofUnit${c.kind % 3}` : c.shown;
       const im = art[name]; if (!im) continue;
-      const lamp = c.shown === "lantern" || c.shown === "floatLantern";
-      const a = c.alpha * (lamp ? nightAmt : 1);
-      lctx.globalAlpha = a;
+      lctx.globalAlpha = c.alpha;
       lctx.drawImage(im, c.x - 64, c.y - 80, 128, 128);
-      if (lamp) glows.push([art[name + "-night"], c.x, c.y, a]);
     }
     lctx.globalAlpha = 1;
+    if (surf && palmKey !== coverKey) palmCover(palmKey);
     if (sceneId === "lagoon") drawMoving(lctx);
     if (sc.tint && nightAmt > 0) {     // the city's night tint over its rooftops, traffic and cloud shadows
       lctx.globalCompositeOperation = "source-atop"; lctx.fillStyle = `rgba(10,16,48,${0.62 * nightAmt})`;
       lctx.fillRect(0, 0, VW, VH); lctx.globalCompositeOperation = "source-over";
-    }
-    if (glows.length) {
-      lctx.globalCompositeOperation = "lighter";
-      for (const [im, x, y, a] of glows) if (im) { lctx.globalAlpha = a; lctx.drawImage(im, x - 64, y - 80, 128, 128); }
-      lctx.globalCompositeOperation = "source-over"; lctx.globalAlpha = 1;
     }
   }
 
@@ -1393,7 +1759,6 @@
     settlePuffs(cur);
     if (!cellsFor[id] && s.cell) cellsFor[id] = makeCells(s);
     for (const c of cellsFor[id] || []) { c.alpha = 0; c.shown = null; }
-    spawnWalkers(cur);
     initLife(cur);
     switching = { t0: performance.now(), dur: reduceMotion ? 1 : 1700, field: cur };
     oldCv.hidden = false;
@@ -1423,7 +1788,7 @@
   let visible = true, running = false, last = 0, redrawAll = false;
   function frame(now) {
     running = false;
-    if (!visible || document.hidden) return;
+    if (!visible || document.hidden || !cur) return;   // (nothing to draw until the sprites and the first field are in)
     const dt = Math.min(0.1, (now - (last || now)) / 1000); last = now;
     let groundDirty = redrawAll, rp = NORIPS;
     if (morph && morph.pending) prepareMorph();
@@ -1457,7 +1822,6 @@
       }
     }
     const live = locked ? 0 : dt;                     // the lock screen is a still snapshot
-    if (!locked && (!reduceMotion || morph)) stepWalkers(f, dt);
     stepLife(f, reduceMotion ? 0 : live);
     drawLife(f, live);
     stepRain(live);
@@ -1801,16 +2165,19 @@
   }
 
   // ---------- Start ----------
-  fetch("/sprites/sprites.json" + ART).then(r => r.json()).then(m => { meta = m; return Promise.all([loadArt(), loadSceneArt("lagoon")]); }).then(() => {
+  fetch("/sprites/sprites.json" + ART).then(r => r.json()).then(m => {
+    meta = m;
+    const lagoonMaps = Promise.all([loadImg("/sprites/reef.webp" + ART), ground.gpu ? loadImg("/sprites/caustics.png" + ART) : null]).then(([r, c]) => ground.lagoonArt(r, c));
+    return Promise.all([loadArt(), loadSceneArt("lagoon"), lagoonMaps]);
+  }).then(() => {
     sizeCanvases();
     icons = nf ? ["4", "0", "4"].map((d, i) => makeIcon(d, "digit", 5 + i, 3)) : START.map(([c, r], i) => makeIcon(DOCS[i][0], DOCS[i][1], c, r));
     cur = field(icons.map(rect));
     settlePuffs(cur);
     cellsFor.lagoon = makeCells(SCENES.lagoon);
-    spawnWalkers(cur);
     initLife(cur);
     // On the lock screen the scene is a still, so settle the boats and swimmers into place first.
-    if (locked) for (let k = 0; k < 40; k++) { stepWalkers(cur, 0.1); stepLife(cur, 0.1); }
+    if (locked) for (let k = 0; k < 40; k++) stepLife(cur, 0.1);
     root.dataset.scene = sceneId; root.style.setProperty("--moon", sc.moon);
     redrawAll = true;
     root.classList.add("ready");
@@ -1819,5 +2186,5 @@
     if (ground.gpu && !nf) setTimeout(() => { loadBg("meadow", false); loadBg("metro", false); loadSceneArt("meadow"); loadSceneArt("metro"); }, 2500);
   });
   let rz;
-  addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => { sizeCanvases(); redrawAll = true; wake(); }, 200); });
+  addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => { if (!cur) return; sizeCanvases(); redrawAll = true; wake(); }, 200); });   // (start sizes them itself)
 })();

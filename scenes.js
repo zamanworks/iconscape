@@ -12,7 +12,6 @@ const CHECKOUT = { // scene id → Polar checkout link
   forest: "https://buy.polar.sh/polar_cl_AiBygulVdqVBxDEj3Y9dVw7IbGzm3peOwxuk43l1CXi",
   frost: "https://buy.polar.sh/polar_cl_41rHDqINLsf20AVK04IcpTjVwL0S9lKqWYbqf3e1EKv",
   hardcourt: "https://buy.polar.sh/polar_cl_LiOSQM4n5hCFYCQa0zodQpUhJEowPBA7aOgNF0WVaTG",
-  lumen: "https://buy.polar.sh/polar_cl_HFIWxE0cmL7GQUuUZUVTvrTN9RnGStGJaDmyz2A2U0j",
   map: "https://buy.polar.sh/polar_cl_QMp4eG8VXJfqA1UUkwyydMj42F0tnJmN9JDLF0bafPl",
   pinewood: "https://buy.polar.sh/polar_cl_MpR74xXJKsWkoU1ozgOkQNqPHaQVzTPCtTE3C1P1D3z",
   slopes: "https://buy.polar.sh/polar_cl_wXDY4e9YJ05W84mJLc9toiXsNVHhKORqaZwSM1d9S9i",
@@ -32,20 +31,19 @@ const CHECKOUT = { // scene id → Polar checkout link
 };
 
 const SCENES = [
-  ["lagoon", "Lagoon", "Sandy beaches on a turquoise sea", true],
+  ["lagoon", "Lagoon", "Clear water over coral gardens, sandy islands", true],
   ["meadow", "Cloud Meadow", "Clouds drifting over a sunny field", true],
   ["metro", "Metro", "Skyscraper rooftops above the city", true],
   ["arcs", "Arcs", "Soft arcs of light that part around your icons", true],
   ["blossom", "Blossom Pond", "Cherry-blossom canopies over a koi pond", false],
   ["amber", "Amberwood", "Autumn treetops over a golden field", false],
   ["forest", "Forest", "Sunny clearings in a deep, many-treed wood", false],
-  ["slopes", "Slopes", "Skiers and lit alpine villages on a white run", false],
-  ["lumen", "Lumen Grove", "Glowing moss islands on midnight water", false],
+  ["slopes", "Slopes", "Skiers, snowboarders, and a gondola above a snowy mountain village", false],
   ["pinewood", "Pinewood Lake", "Pine-ringed islands on a quiet lake", false],
   ["claycourt", "Clay Court", "Tennis on sun-baked clay", false],
   ["hardcourt", "Hardcourt", "Blue basketball courts and packed bleachers", false],
   ["dunes", "Dunes", "Sandstone mesas in a rippled desert", false],
-  ["frost", "Frostland", "Ice floes below a snowy village", false],
+  ["frost", "Frostland", "Whales pass beneath glowing ice on a quiet polar sea", false],
   ["cinder", "Cinder", "Basalt plateaus in a sea of lava", false],
   ["topo", "Topograph", "Your icons as hilltops on a contour map", false],
   ["dogpark", "Dog Park", "Dogs at play on a sunny park lawn", false],
@@ -67,7 +65,7 @@ const SCENES = [
 
 const darkMode = matchMedia("(prefers-color-scheme: dark)");
 const stillMotion = matchMedia("(prefers-reduced-motion: reduce)");
-const MEDIA = "?v=7";   // bump when the stills and loops are re-rendered, so browsers don't keep the old ones
+const MEDIA = "?v=10";   // bump when the stills and loops are re-rendered, so browsers don't keep the old ones
 const thumbSrc = id => `${IMG}thumbs/${id}${darkMode.matches ? "-night" : ""}.jpg${MEDIA}`;
 const fullSrc = id => `${IMG}${id}${darkMode.matches ? "-night" : ""}.jpg${MEDIA}`;
 const loopSrc = (id, hd) => `${IMG}loops${hd ? "-hd" : ""}/${id}${darkMode.matches ? "-night" : ""}.mp4${MEDIA}`;

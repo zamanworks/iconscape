@@ -9,10 +9,14 @@
   --ink: #17191d;
   --ink-2: #5a5f68;
   --line: rgba(23, 25, 29, .12);
-  --accent: #0d7f96;
-  --accent-text: #0a6f84;   /* the teal as text: 5.3:1 on --bg (the fill shade reads 4.3:1) */
-  --accent-ink: #ffffff;
-  --btn-shade: color-mix(in srgb, #0d7f96 25%, transparent);   /* button shadow: tinted on light pages, plain dark on dark ones */
+  --accent: #22bdb6;        /* Lagoon aqua, the icon's own water */
+  --accent-text: #08787a;   /* the aqua as text and fine strokes: 4.7:1 on --bg (the fill itself reads 2.1:1) */
+  --accent-ink: #05302f;    /* text on the aqua: 6.1:1 */
+  --btn-shade: rgba(20, 16, 14, .22);   /* button shadow: plain, softer on light pages */
+  /* Buttons: warm near-black with the words cut out of it (they take the color of what's behind the button);
+     on hover the bundle's seal lights up in the share card's aqua */
+  --btn-bg: #26201e; --btn-bg-hover: #3a3330; --btn-cut: var(--bg); --btn-hi: #7ff2ea;
+  --pill: #7ff2ea; --pill-ink: #0b2a2a;   /* the share card's aqua pill */
   --shadow: 0 30px 60px -30px rgba(20, 28, 40, .4), 0 10px 20px -10px rgba(20, 28, 40, .16);
   --radius: 14px;
   color-scheme: light;
@@ -20,16 +24,16 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --bg: #1e2021; --well: #18191a; --bg-2: #282b2d; --card: #2d3032; --ink: #eff0f1; --ink-2: #a2a6aa;
-    --line: rgba(239, 240, 241, .1); --accent: #3fb6cf; --accent-text: #3fb6cf; --accent-ink: #0b1215;
-    --btn-shade: rgba(0, 0, 0, .45);
+    --line: rgba(239, 240, 241, .1); --accent: #7ff2ea; --accent-text: #7ff2ea; --accent-ink: #0b2a2a;
+    --btn-shade: rgba(0, 0, 0, .45); --btn-bg: #eff0f1; --btn-bg-hover: #ffffff; --btn-hi: #0a7c87;
     --shadow: 0 30px 60px -30px rgba(0, 0, 0, .8), 0 10px 20px -10px rgba(0, 0, 0, .5);
     color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
   --bg: #1e2021; --well: #18191a; --bg-2: #282b2d; --card: #2d3032; --ink: #eff0f1; --ink-2: #a2a6aa;
-  --line: rgba(239, 240, 241, .1); --accent: #3fb6cf; --accent-text: #3fb6cf; --accent-ink: #0b1215;
-    --btn-shade: rgba(0, 0, 0, .45);
+  --line: rgba(239, 240, 241, .1); --accent: #7ff2ea; --accent-text: #7ff2ea; --accent-ink: #0b2a2a;
+    --btn-shade: rgba(0, 0, 0, .45); --btn-bg: #eff0f1; --btn-bg-hover: #ffffff; --btn-hi: #0a7c87;
   color-scheme: dark;
 }
 
@@ -110,15 +114,15 @@ p { margin: 0; text-wrap: pretty; }
 }
 .nav .btn { padding: 11px 20px; font-size: 17px; margin-left: 12px; border-radius: 14px; box-shadow: 0 10px 20px -8px var(--btn-shade); }
 /* Buttons */
-/* Rounded rectangles, bold labels, and a soft shadow tinted with the button's own color; secondary buttons are a faint fill */
+/* Rounded rectangles, bold labels cut out of a near-black fill, and a soft plain shadow; secondary buttons are a faint fill */
 .btn {
   display: inline-flex; align-items: center; justify-content: center; padding: 13px 22px; border-radius: 14px; line-height: 1.25;
-  background: var(--accent); color: var(--accent-ink); font-weight: 700; font-size: 17px; text-decoration: none; border: 1px solid transparent;
+  background: var(--btn-bg); color: var(--btn-cut); font-weight: 700; font-size: 17px; text-decoration: none; border: 1px solid transparent;
   box-shadow: 0 20px 25px -5px var(--btn-shade), 0 8px 10px -6px var(--btn-shade), 0 25px 50px -12px var(--btn-shade);
   transition: transform .15s ease, filter .15s ease, background-color .2s ease;
 }
 /* Hover changes only the color and the icon swap; the button itself stays put */
-@media (hover: hover) and (pointer: fine) { .btn:hover { filter: brightness(1.06); } }
+@media (hover: hover) and (pointer: fine) { .btn:hover { background-color: var(--btn-bg-hover); } }
 .btn-ghost { background: color-mix(in srgb, var(--ink) 6%, transparent); color: var(--ink); box-shadow: none; }
 @media (hover: hover) and (pointer: fine) { .btn-ghost:hover { filter: none; background: color-mix(in srgb, var(--ink) 10%, transparent); } }
 .btn-small { padding: 8px 16px; font-size: 15px; border-radius: 12px; }
@@ -141,7 +145,7 @@ main > section { padding-left: max(16px, calc((100vw - 1160px) / 2)); padding-ri
   border-radius: var(--radius) var(--radius) 0 0;
 }
 .screen-bar span { width: 11px; height: 11px; border-radius: 50%; background: var(--line); }
-.screen-view { overflow: hidden; border-radius: 0 0 var(--radius) var(--radius); box-shadow: var(--shadow); border: 1px solid var(--line); background: #0d7f96; }
+.screen-view { overflow: hidden; border-radius: 0 0 var(--radius) var(--radius); box-shadow: var(--shadow); border: 1px solid var(--line); background: #22bdb6; }
 #hero-img { width: 100%; height: auto; aspect-ratio: 1800 / 1170; object-fit: cover; transition: opacity .18s ease; }
 .hero-controls { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
 .seg { display: inline-flex; padding: 3px; border-radius: 999px; background: var(--bg-2); border: 1px solid var(--line); }
@@ -213,10 +217,10 @@ main > section { padding-left: max(16px, calc((100vw - 1160px) / 2)); padding-ri
 .price { position: relative; display: flex; flex-direction: column; gap: 10px; padding: 26px; background: var(--card); border-radius: 26px; }
 .price p:not(.amount) { color: var(--ink-2); flex: 1; }
 .price .amount { font-size: 42px; font-weight: 800; letter-spacing: -.03em; font-family: var(--rounded); }
-.price .btn { margin-top: 8px; align-self: flex-start; }
+.price .btn { margin-top: 8px; align-self: flex-start; --btn-cut: var(--card); }
 .price.best { box-shadow: inset 0 0 0 2px var(--accent); }   /* (a ring, not a border, so its words line up with the other two) */
 /* the site's pill: as on the scene cards and the Private tile */
-.tag { position: absolute; top: 24px; right: 24px; background: var(--accent); color: var(--accent-ink); font-size: 13px; font-weight: 700; padding: 4px 11px; border-radius: 999px; }
+.tag { position: absolute; top: 24px; right: 24px; background: var(--pill); color: var(--pill-ink); font-size: 13px; font-weight: 700; padding: 4px 11px; border-radius: 999px; }
 .note { color: var(--ink-2); margin-top: 22px; font-size: 15px; max-width: 760px; }
 
 /* Download */
@@ -233,7 +237,7 @@ main > section { padding-left: max(16px, calc((100vw - 1160px) / 2)); padding-ri
 .dl-card h3 { font-size: 22px; }
 .dl-req { color: color-mix(in srgb, var(--ink) 78%, var(--bg)); margin-top: 4px; font-size: 17px; font-weight: 700; }
 .dl-meta { color: var(--ink-2); font-size: 15px; font-weight: 700; margin-top: 2px; }   /* 5.6:1 on the card */
-.dl-card .btn { margin-top: 20px; }
+.dl-card .btn { margin-top: 20px; --btn-cut: var(--card); }
 .dl-note { color: var(--ink-2); font-size: 15px; margin-top: 26px; max-width: 520px; text-wrap: balance; }
 .dl-help { margin-top: 14px; font-size: 17px; color: var(--ink); }
 @media (max-width: 640px) { .dl-card { padding: 28px 24px 24px; align-self: stretch; } }
@@ -248,10 +252,6 @@ main > section { padding-left: max(16px, calc((100vw - 1160px) / 2)); padding-ri
 .foot a { color: var(--ink-2); }
 .foot { align-items: center; }
 .foot-text p { margin: 4px 0; }
-.foot-badge { display: block; line-height: 0; opacity: .85; transition: opacity .2s; }
-@media (hover: hover) and (pointer: fine) { .foot-badge:hover { opacity: 1; } }
-.foot-badge img { height: 56px; width: auto; }
-.foot-badges { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
 .for-dark { display: none; }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .for-light { display: none; }
@@ -276,7 +276,7 @@ main > section { padding-left: max(16px, calc((100vw - 1160px) / 2)); padding-ri
 .lightbox figcaption b { font-size: 24px; color: #fff; }
 .lightbox.show .lb-art { transform: none; opacity: 1; }
 .lightbox.show figcaption { opacity: 1; transform: none; }
-.lightbox figcaption a { color: #7fd6e8; }
+.lightbox figcaption a { color: #49ded4; }
 .lightbox button {
   background: rgba(255, 255, 255, .1); color: #fff; border: 0; width: 46px; height: 46px; border-radius: 50%;
   font-size: 28px; line-height: 1; cursor: pointer; flex: none;
@@ -427,14 +427,14 @@ main.scenes-page ~ footer, main.legal ~ footer { animation: fade-up .5s var(--ea
 @keyframes vt-pop-out { to { opacity: 0; scale: .75; } }
 @keyframes vt-pop-in { from { opacity: 0; scale: .75; } }
 
-/* The bundle button's seal sits still; on hover it turns sunny and spins, and stops where it is when the pointer leaves */
+/* The bundle button's seal sits still; on hover it lights up aqua and spins, and stops where it is when the pointer leaves */
 .seal-btn { gap: .45em; padding-left: 18px; }
 .seal { width: 1.2em; height: 1.2em; flex: none; }
 .seal .ring { fill: currentColor; opacity: .4; transform-box: fill-box; transform-origin: 50% 50%;
   animation: seal-turn 3.5s linear infinite paused; transition: fill .3s var(--ease-std), opacity .3s var(--ease-std); }
-.seal .tick { fill: none; stroke: var(--accent); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
-@media (hover: hover) and (pointer: fine) { .seal-btn:hover .seal .ring { fill: #ffd86b; opacity: 1; animation-play-state: running; } }
-.seal-btn:focus-visible .seal .ring { fill: #ffd86b; opacity: 1; }
+.seal .tick { fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+@media (hover: hover) and (pointer: fine) { .seal-btn:hover .seal .ring { fill: var(--btn-hi); opacity: 1; animation-play-state: running; } .seal-btn:hover .seal .tick { stroke: var(--btn-bg-hover); } }
+.seal-btn:focus-visible .seal .ring { fill: var(--btn-hi); opacity: 1; } .seal-btn:focus-visible .seal .tick { stroke: var(--btn-bg); }
 @keyframes seal-turn { to { transform: rotate(360deg); } }
 
 @media (prefers-reduced-motion: reduce) {
@@ -456,5 +456,5 @@ main.scenes-page ~ footer, main.legal ~ footer { animation: fade-up .5s var(--ea
 .fm-links a { color: var(--ink-2); font-weight: 700; text-decoration: none; transition: color .2s var(--ease-std); }
 @media (hover: hover) and (pointer: fine) { .fm-links a:hover { color: var(--ink); } }
 .fm-copy { margin: 0; font-size: 13px; }
-.fm-word { margin-top: 6px; height: .65em;   /* cut at ~85% of the letters' height, as the eye expects a horizon */ font: 900 min(21vw, 290px)/.8 var(--rounded); letter-spacing: -.05em; white-space: nowrap; color: var(--ink); opacity: .09;
-  -webkit-mask-image: linear-gradient(#000 34%, rgba(0, 0, 0, .15)); mask-image: linear-gradient(#000 34%, rgba(0, 0, 0, .15)); user-select: none; pointer-events: none; }
+.fm-word { margin-top: calc(6px - .2em); padding-top: .2em; height: .85em;   /* cut at ~85% of the letters' height, as the eye expects a horizon; the padding keeps the i's dot inside the mask */ font: 900 min(21vw, 290px)/.8 var(--rounded); letter-spacing: -.05em; white-space: nowrap; color: var(--ink); opacity: .09;
+  -webkit-mask-image: linear-gradient(#000 .42em, rgba(0, 0, 0, .15)); mask-image: linear-gradient(#000 .42em, rgba(0, 0, 0, .15)); user-select: none; pointer-events: none; }

@@ -56,35 +56,6 @@
       "w" : 308
     }
   ],
-  "kayak" : [
-    {
-      "frames" : 2,
-      "frameTime" : 0.55000000000000004,
-      "h" : 36,
-      "rotates" : true,
-      "scale" : 1,
-      "speed" : 11,
-      "w" : 56
-    },
-    {
-      "frames" : 2,
-      "frameTime" : 0.55000000000000004,
-      "h" : 36,
-      "rotates" : true,
-      "scale" : 1,
-      "speed" : 11,
-      "w" : 56
-    },
-    {
-      "frames" : 2,
-      "frameTime" : 0.55000000000000004,
-      "h" : 36,
-      "rotates" : true,
-      "scale" : 1,
-      "speed" : 11,
-      "w" : 56
-    }
-  ],
   "kiteKid" : {
     "frames" : 2,
     "frameTime" : 0.32000000000000001,
@@ -94,33 +65,158 @@
     "speed" : 9,
     "w" : 24
   },
-  "swimmer" : [
-    {
-      "frames" : 3,
-      "frameTime" : 0.90000000000000002,
-      "h" : 40,
-      "rotates" : false,
-      "scale" : 1,
-      "speed" : 2.3999999999999999,
-      "w" : 72
+  "lagoon" : {
+    "fkayak" : [
+      {
+        "frames" : 45,
+        "frameTime" : 0.066666666666666666,
+        "h" : 40,
+        "night" : false,
+        "rotates" : true,
+        "scale" : 1,
+        "shadow" : [
+          6,
+          10
+        ],
+        "speed" : 8,
+        "tag" : "fkayak0",
+        "w" : 50
+      },
+      {
+        "frames" : 45,
+        "frameTime" : 0.066666666666666666,
+        "h" : 40,
+        "night" : true,
+        "rotates" : true,
+        "scale" : 1,
+        "shadow" : [
+          6,
+          10
+        ],
+        "speed" : 8,
+        "tag" : "fkayak0n",
+        "w" : 50
+      },
+      {
+        "frames" : 45,
+        "frameTime" : 0.066666666666666666,
+        "h" : 40,
+        "night" : false,
+        "rotates" : true,
+        "scale" : 1,
+        "shadow" : [
+          6,
+          10
+        ],
+        "speed" : 8,
+        "tag" : "fkayak1",
+        "w" : 50
+      },
+      {
+        "frames" : 45,
+        "frameTime" : 0.066666666666666666,
+        "h" : 40,
+        "night" : true,
+        "rotates" : true,
+        "scale" : 1,
+        "shadow" : [
+          6,
+          10
+        ],
+        "speed" : 8,
+        "tag" : "fkayak1n",
+        "w" : 50
+      }
+    ],
+    "ray" : [
+      {
+        "frames" : 42,
+        "frameTime" : 0.066666666666666666,
+        "h" : 44,
+        "night" : false,
+        "rotates" : true,
+        "scale" : 1,
+        "speed" : 7,
+        "tag" : "ray0",
+        "w" : 44
+      },
+      {
+        "frames" : 42,
+        "frameTime" : 0.066666666666666666,
+        "h" : 44,
+        "night" : true,
+        "rotates" : true,
+        "scale" : 1,
+        "speed" : 7,
+        "tag" : "ray0n",
+        "w" : 44
+      }
+    ],
+    "reef" : {
+      "cols" : 769,
+      "margin" : 16,
+      "rows" : 512,
+      "scale" : 1.5,
+      "step" : 2
     },
-    {
-      "frames" : 3,
-      "frameTime" : 0.90000000000000002,
-      "h" : 38,
-      "rotates" : false,
-      "scale" : 1,
-      "speed" : 2.3999999999999999,
-      "w" : 66
-    },
-    {
-      "frames" : 2,
-      "frameTime" : 0.59999999999999998,
-      "h" : 30,
-      "rotates" : true,
-      "scale" : 1,
-      "speed" : 5,
-      "w" : 68
-    }
-  ]
+    "turtle" : [
+      {
+        "frames" : 48,
+        "frameTime" : 0.066666666666666666,
+        "h" : 34,
+        "night" : false,
+        "rotates" : true,
+        "scale" : 1,
+        "shadow" : [
+          3,
+          5
+        ],
+        "speed" : 5,
+        "tag" : "turtle0",
+        "w" : 34
+      },
+      {
+        "frames" : 48,
+        "frameTime" : 0.066666666666666666,
+        "h" : 34,
+        "night" : true,
+        "rotates" : true,
+        "scale" : 1,
+        "shadow" : [
+          3,
+          5
+        ],
+        "speed" : 5,
+        "tag" : "turtle0n",
+        "w" : 34
+      },
+      {
+        "frames" : 48,
+        "frameTime" : 0.066666666666666666,
+        "h" : 34,
+        "night" : false,
+        "rotates" : true,
+        "scale" : 1,
+        "speed" : 5,
+        "tag" : "turtle1",
+        "w" : 34
+      },
+      {
+        "frames" : 48,
+        "frameTime" : 0.066666666666666666,
+        "h" : 34,
+        "night" : true,
+        "rotates" : true,
+        "scale" : 1,
+        "speed" : 5,
+        "tag" : "turtle1n",
+        "w" : 34
+      }
+    ]
+  },
+  "lgull" : {
+    "fps" : 24,
+    "frames" : 12,
+    "size" : 30
+  }
 }

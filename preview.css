@@ -152,14 +152,14 @@ button.demo-apple:focus-visible { outline: 2px solid currentColor; outline-offse
 .dp-scene { display: flex; align-items: center; gap: 9px; border: 0; background: none; font: inherit; color: inherit; padding: 5px 6px; border-radius: 6px; cursor: pointer; text-align: left; }
 @media (hover: hover) and (pointer: fine) { .dp-scene:hover { background: rgba(0, 0, 0, .06); } }
 .dp-scene.on { font-weight: 600; }
-.dp-scene.on::after { content: "✓"; margin-left: auto; color: #0d7f96; }
+.dp-scene.on::after { content: "✓"; margin-left: auto; color: #08787a; }
 .sw { width: 27px; height: 18px; border-radius: 4px; box-shadow: inset 0 0 0 .5px rgba(0, 0, 0, .2); flex: none; }
-.sw-lagoon { background: url(img/mini/lagoon.jpg?v=2) center / cover; }
+.sw-lagoon { background: url(img/mini/lagoon.jpg?v=3) center / cover; }
 .sw-meadow { background: url(img/mini/meadow.jpg?v=2) center / cover; }
 .sw-metro { background: url(img/mini/metro.jpg?v=2) center / cover; }
 .sw-arcs { background: url(img/mini/arcs.jpg?v=2) center / cover; }
 .dp-item { display: block; width: 100%; text-align: left; border: 0; background: none; font: inherit; padding: 6px 6px; border-radius: 6px; cursor: pointer; color: inherit; }
-@media (hover: hover) and (pointer: fine) { .dp-item:hover { background: #0d7f96; color: #fff; } }
+@media (hover: hover) and (pointer: fine) { .dp-item:hover { background: #22bdb6; color: #05302f; } }
 .dp-note { color: #4f4a42; font-size: 11.5px; font-weight: 500; padding: 8px 6px 2px; border-top: 1px solid rgba(0, 0, 0, .1); margin-top: 6px; }
 /* Under the demo: one faint line, with a cursor that drags a file on hover */
 .demo-try { display: flex; width: fit-content; align-items: center; gap: 7px; margin: 16px auto 0; padding: 8px 12px; font-size: 15.5px; font-weight: 700;
@@ -320,7 +320,7 @@ button.demo-apple:focus-visible { outline: 2px solid currentColor; outline-offse
 /* Press feedback inside the demo, for taps as well as clicks */
 .demo-menu-btn:active { background: rgba(0, 0, 0, .12); }
 .dp-scene:active { background: rgba(0, 0, 0, .06); }
-.dp-item:active { background: #0d7f96; color: #fff; }
+.dp-item:active { background: #22bdb6; color: #05302f; }
 .lk-user:active .lk-avatar { transform: scale(.95); transition-duration: .1s; }
 
 /* The footer: the name standing in the sea at sunset (footer.js), turning to night as the page ends. */
@@ -414,7 +414,7 @@ button.demo-apple:focus-visible { outline: 2px solid currentColor; outline-offse
 .mseg button { all: unset; flex: 1; text-align: center; padding: 4px 11px; border-radius: 6px; font-size: 12px; color: #4f4a43; cursor: pointer; transition: background-color .15s ease; }
 .mseg button.on { background: #fff; color: #1d1b18; font-weight: 600; box-shadow: 0 1px 2px rgba(0, 0, 0, .14), 0 0 0 .5px rgba(0, 0, 0, .06); }
 @media (hover: hover) and (pointer: fine) { .mseg button:not(.on):hover { background: rgba(0, 0, 0, .06); } }
-.mseg button:focus-visible, .popup:focus-visible { outline: 2px solid #1d94aa; outline-offset: 1px; }
+.mseg button:focus-visible, .popup:focus-visible { outline: 2px solid #1a978f; outline-offset: 1px; }
 /* Sun-synced: Metro by day, at golden hour, and at night */
 .sun-scene img, .map-stack img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; }
 .sun-scene img { object-position: 50% 50%; transition: opacity .7s ease; }
@@ -449,7 +449,7 @@ button.demo-apple:focus-visible { outline: 2px solid currentColor; outline-offse
 .am-win, .sw-win { position: absolute; font-family: var(--mac-ui); font-weight: 400; color: #262626; border-radius: 12px 0 0 0; overflow: hidden;
   box-shadow: 0 0 0 .5px rgba(0, 0, 0, .28), 0 18px 50px -10px rgba(0, 0, 0, .45); -webkit-font-smoothing: antialiased; cursor: default; user-select: none; }
 /* Featherweight: Iconscape's row in Activity Monitor, over a night desktop */
-.am-art { background: url(img/cards/featherweight.jpg) 30% 40% / cover; }
+.am-art { background: url(img/cards/featherweight.jpg?v=2) 30% 40% / cover; }
 .am-win { left: 24px; top: 92px; width: 720px; bottom: -40px; background: #fff; }
 .am-bar { display: flex; align-items: center; gap: 22px; height: 52px; padding: 0 18px; }
 .am-lights { display: flex; gap: 8px; }
@@ -480,20 +480,20 @@ button.demo-apple:focus-visible { outline: 2px solid currentColor; outline-offse
 .sw-back svg { width: 12px; height: 12px; fill: none; stroke: #2c2c2c; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .sw-ttl { flex: 1; display: flex; flex-direction: column; line-height: 1.2; }
 .sw-ttl b { font-size: 21px; font-weight: 700; color: #2c2c2c; letter-spacing: -.01em; } .sw-ttl small { font-size: 12px; color: #838383; }
-.sw-use { padding: 6px 14px; border-radius: 8px; background: #1d94aa; color: #fff; font-size: 13px; font-weight: 600; }
+.sw-use { padding: 6px 14px; border-radius: 8px; background: #1a978f; color: #fff; font-size: 13px; font-weight: 600; }
 .sw-prev { position: relative; height: 150px; border-radius: 10px; overflow: hidden; box-shadow: 0 0 0 .5px rgba(0, 0, 0, .12); }
 .sw-group { margin-top: 12px; background: #fcfcfc; border-radius: 10px; box-shadow: 0 0 0 .5px rgba(0, 0, 0, .1); padding: 0 14px 10px; }
 .sw-label { display: flex; align-items: center; gap: 10px; height: 38px; font-size: 13px; font-weight: 600; color: #2c2c2c; border-bottom: 1px solid #e3e3e3; margin-bottom: 10px; }
-.sw-label svg { width: 18px; height: 18px; fill: none; stroke: #1d94aa; stroke-width: 1.4; }
-.sw-label svg circle { fill: #1d94aa; stroke: none; }
+.sw-label svg { width: 18px; height: 18px; fill: none; stroke: #1a978f; stroke-width: 1.4; }
+.sw-label svg circle { fill: #1a978f; stroke: none; }
 .sw-circles { display: flex; gap: 8px; }
 .sw-circles button { all: unset; width: 60px; display: flex; flex-direction: column; align-items: center; gap: 5px; cursor: pointer; }
 .sw-circles i { width: 30px; height: 30px; padding: 3px; border-radius: 50%; background: linear-gradient(135deg, var(--a), var(--b)) content-box;
   box-shadow: inset 0 0 0 2px transparent; transition: box-shadow .15s ease; }
 .sw-circles span { font-size: 10px; color: #8e8e8e; }
-.sw-circles .on i { box-shadow: inset 0 0 0 2px #1d94aa; } .sw-circles .on span { color: #2c2c2c; }
+.sw-circles .on i { box-shadow: inset 0 0 0 2px #1a978f; } .sw-circles .on span { color: #2c2c2c; }
 .sw-circles button:active i { filter: brightness(.85); }
-.sw-circles button:focus-visible i { outline: 2px solid #1d94aa; outline-offset: 2px; }
+.sw-circles button:focus-visible i { outline: 2px solid #1a978f; outline-offset: 2px; }
 /* Your neighborhood: Map's Style pop-up; a new style grows in from under the icons, as the app redraws */
 .map-stack img { object-position: 44% 50%; }
 .map-stack img.on, .map-stack img.under { opacity: 1; }

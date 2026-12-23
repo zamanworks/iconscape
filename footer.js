@@ -1,6 +1,7 @@
 // The footer: the name standing in the sea like a row of monuments, seen from the water at sunset. Sand and surf
-// ring each letter's base, kayaks and swimmers drift past, and as the page runs out the sun goes down: dusk, then
-// a moonlit sea, lanterns strung between the letters, stars and fireflies. One 2D canvas, drawn only while in view.
+// ring each letter's base, Lagoon's kayaks paddle past and a turtle and a ray come up now and then, and as the page
+// runs out the sun goes down: dusk, then a moonlit sea where the kayaks have gone home, the plankton lights up the
+// surf along every beach and jellyfish glow under the water, under the stars. One 2D canvas, drawn only in view.
 (() => {
   const host = document.getElementById("horizon");
   if (!host) return;
@@ -28,7 +29,7 @@
   let W = 0, H = 0, dpr = 1, hy = 0, by = 0, fs = 0, letters = [], top = 0;
   let day = null, dark = null, lit = null, litAt = -1;
   let night = 0, goal = 0, t = 0, step = 0, last = 0, running = false, visible = false, ready = false;
-  let stars = [], clouds = [], boats = [], flies = [], bulbs = [];
+  let stars = [], clouds = [], boats = [], sea = [], jellies = [];
 
   const layer = () => { const c = document.createElement("canvas"); c.width = W * dpr; c.height = H * dpr; const x = c.getContext("2d"); x.scale(dpr, dpr); return [c, x]; };
 
@@ -118,29 +119,16 @@
     stars = Array.from({ length: Math.round(W * hy / 5000) }, (_, i) => ({ x: R(i, 1) * W, y: R(i, 2) ** 1.4 * hy * .92, s: R(i, 3) < .12 ? 1.6 : 1, p: R(i, 4) * 6 }));
     clouds = Array.from({ length: 4 }, (_, i) => { const c = { x: R(i, 11) * W, y: H * (.14 + R(i, 12) * .24), w: W * (.14 + R(i, 13) * .12), v: 3 + R(i, 14) * 4, k: i }; c.img = [0, .5, 1].map(n => paintCloud(c, n)); return c; });
     const lane = k => lerp(by + (H - by) * .2, H - (H - by) * .12, k);
-    // Lagoon's own cast and colours (PencilPeople.swift): two kayakers in life vests, two sunbathers on air
-    // mattresses and a lounger in a straw hat drifting, one swimmer doing front crawl.
+    // Lagoon's cast (LagoonLife.swift), seen from the side: two flat kayaks in the app's colors (home by dark),
+    // a turtle coming up for air and a ray's wingtips breaking the surface now and then.
     const hx = h => [(h >> 16) & 255, (h >> 8) & 255, h & 255];
-    const cast = [
-      { kind: "kayak", k: .25, v: 11, hull: 0x58B9D8, top: 0xF26B55, skin: 0xF4D3BA, hair: 0x2A2230 },
-      { kind: "kayak", k: .82, v: -9, hull: 0xF2C443, top: 0x3E78C8, skin: 0xD9A47E, hair: 0x8A4A2A },
-      { kind: "mat", k: .08, v: 2.2, mat: 0xF26B55, top: 0x2E3A6E, skin: 0xF4D3BA, hair: 0x4A2E28 },
-      { kind: "mat", k: .6, v: -1.8, mat: 0x5BC3D6, top: 0xF47FA0, skin: 0xA86B4C, hair: 0x2A2230 },
-      { kind: "lounger", k: .4, v: -2.4, mat: 0xF7A23B, top: 0xFFFFFF, skin: 0xD9A47E, hair: 0xE8645A },
-      { kind: "crawl", k: .5, v: 5.5, top: 0x24406E, skin: 0xA86B4C, hair: 0x2A2230 }];
-    boats = cast.map((c, i) => ({ ...c, y: lane(c.k), x: R(i, 21) * W, p: R(i, 23) * 6,
-      hull: c.hull && hx(c.hull), mat: c.mat && hx(c.mat), top: hx(c.top), skin: hx(c.skin), hair: hx(c.hair) }));
-    flies = Array.from({ length: W < 600 ? 14 : 28 }, (_, i) => ({ l: letters[i % letters.length], u: R(i, 41), a: R(i, 42) * 6, b: R(i, 43) * 6, p: R(i, 44) * 6 }));
-    // Lanterns: a short garland hung in each gap between letters (clear of their faces), and one on a post on
-    // every other beach
-    bulbs = [];
-    const hues = [[255, 196, 110], [255, 150, 120], [255, 222, 150]];
-    for (let i = 0; i + 1 < letters.length; i++) {
-      const a = letters[i], b = letters[i + 1];
-      const ax = a.x + a.w * .9, ay = Math.max(a.top, b.top) + fs * .05, bx = b.x + b.w * .1, sag = (bx - ax) * .55;
-      for (let k = 1; k <= 3; k++) { const u = k / 4; bulbs.push({ x: lerp(ax, bx, u), y: ay + Math.sin(u * Math.PI) * sag, p: hash(i * 40 + k, 51) * 6, hue: hues[(i + k) % 3], wire: k === 1 ? [ax, ay, bx, ay, sag] : null }); }
-    }
-    for (const [i, l] of letters.entries()) if (i % 2 === 0) bulbs.push({ x: i % 4 ? l.x + l.w + fs * .06 : l.x - fs * .06, y: by - fs * .2, p: hash(i, 52) * 6, hue: hues[0], post: true });
+    boats = [{ k: .25, v: 11, hull: 0xF2D022, top: 0xD04030, skin: 0xF0C8A0, hair: 0x302020 },
+             { k: .82, v: -9, hull: 0xF07050, top: 0x2E6E8E, skin: 0xC89070, hair: 0x302020 }].map((c, i) =>
+      ({ ...c, y: lane(c.k), x: R(i, 21) * W, p: R(i, 23) * 6, hull: hx(c.hull), top: hx(c.top), skin: hx(c.skin), hair: hx(c.hair) }));
+    sea = [{ kind: "turtle", k: .45, v: 4, every: 17 }, { kind: "ray", k: .62, v: -6, every: 23 }].map((c, i) =>
+      ({ ...c, y: lane(c.k), x: R(i, 31) * W, off: R(i, 33) * c.every }));
+    // After dark, moon jellies glow just under the surface in front of the beaches.
+    jellies = Array.from({ length: W < 600 ? 4 : 7 }, (_, i) => ({ u: R(i, 41), k: .15 + R(i, 42) * .75, p: R(i, 43) * 6, s: .7 + R(i, 44) * .5, v: (R(i, 45) - .5) * 5 }));
   }
 
   function frame(now) {
@@ -233,106 +221,84 @@
       x.drawImage(lit, 0, (sy - 2) * dpr, W * dpr, 2 * dpr, Math.sin(y * .32 - t * 2.4) * (1 + k * 4), y, W, 2);
     }
     x.globalAlpha = 1;
-    // Lantern light on the water at night
-    const la = smooth(.3, .8, n);
-    if (la > 0) for (const b of bulbs) {
-      const yy = by + (by - b.y) * .9;
-      x.fillStyle = rgb(b.hue, .18 * la); x.fillRect(b.x - 1 + Math.sin(t * 2 + b.p) * 1.5, yy - 2, 2, 6);
+    // Jellyfish glowing under the water after dark, each bell pulsing on its own beat
+    const ja = smooth(.55, 1, n);
+    if (ja > 0) for (const j of jellies) {
+      const span = W + 60, jx = ((((j.u * W + t * j.v) % span) + span) % span) - 30, jy = lerp(by + (H - by) * .15, H - (H - by) * .1, j.k);
+      const r = fs * .045 * j.s * (.55 + (jy - by) / (H - by) * .6), beat = Math.max(0, Math.sin(t * 2.6 + j.p)) ** 2, rx = r * (1 + .08 * beat), ry = r * .55 * (1 - .2 * beat);
+      g = x.createRadialGradient(jx, jy, 0, jx, jy, r * 3.2);
+      g.addColorStop(0, `rgba(88,200,255,${.22 * ja})`); g.addColorStop(1, "rgba(88,200,255,0)");
+      x.fillStyle = g; x.fillRect(jx - r * 3.2, jy - r * 3.2, r * 6.4, r * 6.4);
+      x.fillStyle = `rgba(150,226,255,${.5 * ja})`; x.beginPath(); x.ellipse(jx, jy, rx, ry, 0, Math.PI, 0); x.fill();
+      x.strokeStyle = `rgba(120,210,255,${.35 * ja})`; x.lineWidth = Math.max(1, r * .12);
+      for (let a = -1; a <= 1; a++) { x.beginPath(); x.moveTo(jx + a * rx * .5, jy); x.quadraticCurveTo(jx + a * rx * .6 + Math.sin(t * 1.6 + j.p + a) * r * .3, jy + r * .8, jx + a * rx * .4, jy + r * 1.5); x.stroke(); }
     }
     // The letters
     x.drawImage(lit, 0, 0, W, H);
-    // Surf at each base, breathing in and out
+    // Surf at each base, breathing in and out; after dark the plankton lights it up, flaring as each wash runs in
+    const glow = smooth(.45, .9, n);
     for (const [i, l] of letters.entries()) {
-      const c = l.x + l.w / 2, half = l.w / 2 + fs * .14, br = Math.sin(t * 1.4 + i * 1.3);
-      x.strokeStyle = `rgba(255,255,255,${(.55 + .25 * br) * (1 - n * .65)})`;
+      const c = l.x + l.w / 2, half = l.w / 2 + fs * .14, br = Math.sin(t * 1.4 + i * 1.3), flare = Math.max(0, br) ** 2;
+      const ey = by + 2 + fs * .008 * (1 + br), ew = half * (1.02 + .04 * br);
+      if (glow > 0) {
+        x.save(); x.lineCap = "round";
+        x.shadowColor = `rgba(66,206,255,${glow * (.5 + .5 * flare)})`; x.shadowBlur = fs * (.05 + .05 * flare);
+        x.strokeStyle = `rgba(88,200,255,${glow * (.35 + .5 * flare)})`; x.lineWidth = Math.max(1.5, fs * .02);
+        x.beginPath(); x.ellipse(c, ey, ew, fs * .02, 0, 0, Math.PI); x.stroke();
+        x.shadowBlur = 0; x.strokeStyle = `rgba(160,226,255,${glow * (.25 + .3 * flare)})`; x.lineWidth = Math.max(1, fs * .008);
+        x.beginPath(); x.ellipse(c, ey + fs * .03, ew * 1.08, fs * .03, 0, .15, Math.PI - .15); x.stroke();
+        x.restore();
+      }
+      x.strokeStyle = `rgba(255,255,255,${(.55 + .25 * br) * (1 - glow)})`;
       x.lineWidth = Math.max(1, fs * .012); x.lineCap = "round";
-      x.beginPath(); x.ellipse(c, by + 2 + fs * .008 * (1 + br), half * (1.02 + .04 * br), fs * .018, 0, 0, Math.PI); x.stroke();
+      x.beginPath(); x.ellipse(c, ey, ew, fs * .018, 0, 0, Math.PI); x.stroke();
     }
-    // Lanterns strung between the letters
-    if (la > 0) {
-      x.strokeStyle = `rgba(30,24,40,${.5 * la})`; x.lineWidth = 1;
-      for (const b of bulbs) if (b.wire) {
-        const [ax, ay, bx, bY, sag] = b.wire, mx = (ax + bx) / 2, my = (ay + bY) / 2 + sag * 2;
-        x.beginPath(); x.moveTo(ax, ay); x.quadraticCurveTo(mx, my, bx, bY); x.stroke();
-      }
-      x.fillStyle = `rgba(40,30,40,${la})`;
-      for (const b of bulbs) if (b.post) x.fillRect(b.x - .75, b.y, 1.5, by - b.y);
-      for (const b of bulbs) {
-        const f = .8 + .2 * Math.sin(t * 3 + b.p), r = Math.max(1.5, fs * .018);
-        g = x.createRadialGradient(b.x, b.y, 0, b.x, b.y, r * 6);
-        g.addColorStop(0, rgb(b.hue, .5 * la * f)); g.addColorStop(1, rgb(b.hue, 0));
-        x.fillStyle = g; x.fillRect(b.x - r * 6, b.y - r * 6, r * 12, r * 12);
-        x.fillStyle = rgb(mix(b.hue, [255, 255, 240], .5), la * f); x.beginPath(); x.arc(b.x, b.y, r, 0, 7); x.fill();
-      }
-    }
-    // Kayakers, floaters and a swimmer, smaller further out
-    const shade = c => mix(c, [24, 32, 70], n * .7), fill = (c, a = 1) => { x.fillStyle = rgb(shade(c), a); };
+    // Kayaks (gone home after dark), smaller further out
+    const home = 1 - smooth(.35, .6, n);
+    const shade = c => mix(c, [24, 32, 70], n * .7), fill = (c, a = 1) => { x.fillStyle = rgb(shade(c), a * home); };
     const blob = (cx, cy, rx, ry, rot = 0) => { x.beginPath(); x.ellipse(cx, cy, rx, ry, rot, 0, Math.PI * 2); x.fill(); };
-    for (const b of boats) {
+    if (home > 0) for (const b of boats) {
       b.x += b.v * step;
       const sc = .55 + (b.y - by) / (H - by) * .7, s = fs * .1 * sc, span = W + s * 8;
-      const bx = (((b.x % span) + span) % span) - s * 4, d = Math.sign(b.v);
-      const y = b.y + (b.kind === "mat" || b.kind === "lounger" ? Math.sin(t * 1.2 + b.p) * s * .04 : 0);
-      if (b.kind === "kayak" || b.kind === "crawl") {   // a wake behind anything under way
-        x.fillStyle = `rgba(255,255,255,${.35 * (1 - n * .5)})`;
-        x.fillRect(bx - d * s * 2.6, y + s * .18, s * 1.6, Math.max(1, s * .06));
-      } else {                                         // a soft ring where a float sits
-        x.strokeStyle = `rgba(255,255,255,${.22 * (1 - n * .5)})`; x.lineWidth = Math.max(1, s * .04);
-        x.beginPath(); x.ellipse(bx, y + s * .1, s * 1.7, s * .12, 0, 0, Math.PI * 2); x.stroke();
-      }
-      if (b.kind === "kayak") {
-        fill(b.hull); blob(bx, y, s * 1.5, s * .2);
-        fill([44, 38, 48], .85); blob(bx - d * s * .05, y - s * .12, s * .32, s * .07);              // cockpit
-        fill(b.top); x.beginPath(); x.roundRect(bx - s * .15, y - s * .62, s * .3, s * .5, s * .08); x.fill();   // life vest
-        fill(b.skin); x.beginPath(); x.arc(bx, y - s * .76, s * .17, 0, 7); x.fill();
-        fill(b.hair); x.beginPath(); x.arc(bx - d * s * .02, y - s * .8, s * .17, Math.PI * 1.05, Math.PI * 1.95); x.fill();
-        const a = Math.sin(t * 3 + b.p) * .9, ca = Math.cos(a), sa = Math.sin(a);
-        x.strokeStyle = rgb(shade([58, 52, 52])); x.lineWidth = Math.max(1, s * .06);
-        x.beginPath(); x.moveTo(bx - ca * s, y - s * .45 - sa * s * .35); x.lineTo(bx + ca * s, y - s * .45 + sa * s * .35); x.stroke();
-        fill([255, 246, 232]);
-        for (const e of [-1, 1]) blob(bx + e * ca * s, y - s * .45 + e * sa * s * .35, s * .16, s * .07, a * e * .4);   // blades
-      } else if (b.kind === "mat") {
-        // A sunbather stretched out on an air mattress, head toward the way it drifts
-        fill(mix(b.mat, [60, 40, 60], .25)); x.beginPath(); x.roundRect(bx - s * 1.45, y - s * .1, s * 2.9, s * .22, s * .1); x.fill();
-        fill(b.mat); x.beginPath(); x.roundRect(bx - s * 1.45, y - s * .2, s * 2.9, s * .2, s * .1); x.fill();
-        fill(b.skin); blob(bx - d * s * .55, y - s * .28, s * .62, s * .09);                         // legs
-        fill(b.top); blob(bx + d * s * .3, y - s * .3, s * .42, s * .12);                            // swimsuit
-        fill(b.skin); x.beginPath(); x.arc(bx + d * s * .95, y - s * .33, s * .15, 0, 7); x.fill();
-        fill(b.hair); x.beginPath(); x.arc(bx + d * s * 1.02, y - s * .36, s * .15, Math.PI * .9, Math.PI * 2.1); x.fill();
-      } else if (b.kind === "lounger") {
-        // A lounger in a straw hat, sitting back on a puffy float with feet up
-        fill(mix(b.mat, [60, 40, 60], .25)); blob(bx, y - s * .02, s * 1.15, s * .2);
-        fill(b.mat); blob(bx, y - s * .1, s * 1.15, s * .17);
-        fill(b.skin); x.lineCap = "round"; x.strokeStyle = rgb(shade(b.skin)); x.lineWidth = Math.max(1, s * .14);
-        x.beginPath(); x.moveTo(bx - d * s * .1, y - s * .3); x.lineTo(bx + d * s * .75, y - s * .45); x.stroke();   // legs up
-        fill(b.top); x.save(); x.translate(bx - d * s * .35, y - s * .5); x.rotate(-d * .45);
-        x.beginPath(); x.roundRect(-s * .14, -s * .3, s * .28, s * .5, s * .1); x.fill(); x.restore();
-        fill(b.skin); x.beginPath(); x.arc(bx - d * s * .55, y - s * .88, s * .15, 0, 7); x.fill();
-        fill([240, 217, 162]); blob(bx - d * s * .55, y - s * .98, s * .36, s * .06);               // hat brim
-        x.beginPath(); x.roundRect(bx - d * s * .55 - s * .16, y - s * 1.18, s * .32, s * .2, s * .08); x.fill();
-        fill(b.hair); x.fillRect(bx - d * s * .55 - s * .16, y - s * 1.04, s * .32, s * .05);        // ribbon
-      } else {
-        // Front crawl: dark hair, one arm over the water
-        const a = t * 2.6 + b.p;
-        fill(b.top); blob(bx - d * s * .3, y + s * .02, s * .35, s * .07);
-        fill(b.skin); blob(bx, y - s * .02, s * .2, s * .1);
-        fill(b.hair); x.beginPath(); x.arc(bx, y - s * .12, s * .2, Math.PI, 0); x.fill();
-        const ax = bx + d * Math.cos(a) * s * .5, ay = y - Math.max(0, Math.sin(a)) * s * .45;
-        x.strokeStyle = rgb(shade(b.skin)); x.lineWidth = Math.max(1, s * .1); x.lineCap = "round";
-        x.beginPath(); x.moveTo(bx, y); x.lineTo(ax, ay); x.stroke();
-        if (Math.sin(a) < -.6) { x.fillStyle = `rgba(255,255,255,${.6 * (1 - n * .4)})`; x.beginPath(); x.arc(ax, y, s * .12, 0, 7); x.fill(); }
-      }
+      const bx = (((b.x % span) + span) % span) - s * 4, d = Math.sign(b.v), y = b.y;
+      x.fillStyle = `rgba(255,255,255,${.35 * home})`;                                            // wake
+      x.fillRect(bx - d * s * 2.6, y + s * .18, s * 1.6, Math.max(1, s * .06));
+      fill(mix(b.hull, [60, 40, 40], .3)); blob(bx, y + s * .05, s * 1.5, s * .17);                // hull, flat colors
+      fill(b.hull); x.beginPath(); x.moveTo(bx - s * 1.55, y - s * .02); x.quadraticCurveTo(bx, y - s * .2, bx + s * 1.55, y - s * .02); x.quadraticCurveTo(bx, y + s * .14, bx - s * 1.55, y - s * .02); x.fill();
+      fill(b.top); x.beginPath(); x.roundRect(bx - s * .16, y - s * .62, s * .32, s * .52, s * .12); x.fill();   // paddler
+      fill(b.skin); x.beginPath(); x.arc(bx, y - s * .76, s * .16, 0, 7); x.fill();
+      fill(b.hair); x.beginPath(); x.arc(bx - d * s * .02, y - s * .8, s * .16, Math.PI * 1.05, Math.PI * 1.95); x.fill();
+      const a = Math.sin(t * 2.1 + b.p) * .8, ca = Math.cos(a), sa = Math.sin(a);                // eased strokes
+      x.strokeStyle = rgb(shade([48, 40, 40]), home); x.lineWidth = Math.max(1, s * .06); x.lineCap = "round";
+      x.beginPath(); x.moveTo(bx - ca * s, y - s * .45 - sa * s * .35); x.lineTo(bx + ca * s, y - s * .45 + sa * s * .35); x.stroke();
+      fill(b.hull);
+      for (const e of [-1, 1]) blob(bx + e * ca * s, y - s * .45 + e * sa * s * .35, s * .16, s * .07, a * e * .4);   // blades
     }
-    // Fireflies over the beaches
-    const fa = smooth(.6, 1, n);
-    if (fa > 0) for (const f of flies) {
-      const px = f.l.x + f.l.w * (f.u * 1.4 - .2) + Math.sin(t * .6 + f.a) * fs * .12;
-      const py = by - fs * (.06 + .22 * (.5 + .5 * Math.sin(t * .45 + f.b)));
-      const on = Math.max(0, Math.sin(t * 1.7 + f.p)) ** 3 * fa;
-      if (on < .02) continue;
-      g = x.createRadialGradient(px, py, 0, px, py, 7);
-      g.addColorStop(0, `rgba(226,255,140,${on})`); g.addColorStop(1, "rgba(226,255,140,0)");
-      x.fillStyle = g; x.fillRect(px - 7, py - 7, 14, 14);
+    // A turtle coming up for air, and a ray's wingtips breaking the surface, now and then; after dark each
+    // comes up in a blue glow of plankton
+    for (const c of sea) {
+      c.x += c.v * step;
+      const sc = .55 + (c.y - by) / (H - by) * .7, s = fs * .1 * sc, span = W + s * 8;
+      const cx = (((c.x % span) + span) % span) - s * 4, u = ((t + c.off) % c.every) / c.every;
+      const up = smooth(.0, .08, u) * (1 - smooth(.28, .36, u));
+      if (up <= 0) continue;
+      const d = Math.sign(c.v), y = c.y, col = (day, al) => { x.fillStyle = rgb(mix(day, [20, 36, 80], n * .75), al); };
+      if (glow > 0) {
+        g = x.createRadialGradient(cx, y, 0, cx, y, s * 2.4);
+        g.addColorStop(0, `rgba(66,206,255,${.3 * glow * up})`); g.addColorStop(1, "rgba(66,206,255,0)");
+        x.fillStyle = g; x.fillRect(cx - s * 2.4, y - s * 2.4, s * 4.8, s * 4.8);
+      }
+      x.fillStyle = `rgba(${glow > .5 ? "140,220,255" : "255,255,255"},${.3 * up})`;              // ripple ring
+      x.beginPath(); x.ellipse(cx, y + s * .05, s * (1 + .3 * Math.sin(t * 2 + c.off)), s * .1, 0, 0, 7); x.fill();
+      if (c.kind === "turtle") {
+        const h = s * .32 * up;
+        col([64, 112, 96], 1); x.beginPath(); x.ellipse(cx, y, s * .7, h, 0, Math.PI, 0); x.fill();        // shell
+        col([144, 160, 112], 1); x.beginPath(); x.ellipse(cx + d * s * .82, y - h * .55, s * .2, s * .14 * up, 0, 0, 7); x.fill();   // head
+      } else {
+        const flick = Math.sin(u * Math.PI * 9) * .5 + .5, h = s * .45 * up * (.5 + .5 * flick);
+        col([60, 74, 85], 1);
+        for (const e of [-1, 1]) { const wx = cx + e * s * 1.1; x.beginPath(); x.moveTo(wx - s * .2, y); x.lineTo(wx + e * s * .12, y - h); x.lineTo(wx + s * .2, y); x.fill(); }
+      }
     }
   }
 
