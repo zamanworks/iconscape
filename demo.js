@@ -1369,45 +1369,54 @@
                                   dx: rand(-4, 4), dy: rand(-6, 6), dT: rand(8, 12), dO: rand(0, 12), vT: rand(6, 9), vO: rand(0, 9) }));
   }
 
-  // Cars (Renderer.carRoutes): straight runs along the lanes of open road, up to 14 at a time.
-  function carRoutes(f) {
-    const P = 52, W = 22, PX = 200, PY = 164, roadAt = (x, y) => (x % PX < W || y % PY < W) && sampleV(f, x, y) >= P && sampleV(f, x, y - 22) >= P;
-    const spans = (fixed, horiz) => {
-      const out = [], limit = horiz ? VW : VH;
-      let start = null;
-      for (let t = 0; t <= limit; t += 4) {
-        if (horiz ? roadAt(t, fixed) : roadAt(fixed, t)) { if (start === null) start = t; }
-        else if (start !== null) { if (t - start > 140) out.push([start, t]); start = null; }
-      }
-      if (start !== null && limit - start > 140) out.push([start, limit]);
-      return out;
-    };
-    const routes = [];
-    for (let y = 0; y < VH; y += PY) for (const [lane, fwd] of [[W * 0.27, false], [W * 0.73, true]])
-      for (const [a, b] of spans(y + lane, true)) { const p = [a + 4, y + lane], q = [b - 4, y + lane]; routes.push(fwd ? [p, q] : [q, p]); }
-    for (let x = 0; x < VW; x += PX) for (const [lane, fwd] of [[W * 0.27, true], [W * 0.73, false]])
-      for (const [a, b] of spans(x + lane, false)) { const p = [x + lane, a + 4], q = [x + lane, b - 4]; routes.push(fwd ? [p, q] : [q, p]); }
-    const share = Math.min(1, 14 / (2 * (Math.floor(VH / PY) + 1 + Math.floor(VW / PX) + 1)));
-    return routes.filter(r => hashF(Math.round(r[0][0] * 4), Math.round(r[0][1] * 4), 83 + 99) < share);
-  }
-  const routeKey = r => r.flat().map(Math.round).join(",");
-  function planCars(f, fresh) {
-    const have = new Set(cars.filter(c => c.target === 1).map(c => c.key));
-    for (const r of carRoutes(f)) {
-      const key = routeKey(r);
-      if (have.has(key)) continue;
-      const len = Math.hypot(r[1][0] - r[0][0], r[1][1] - r[0][1]);
-      cars.push({ r, key, color: Math.floor(rand(0, meta.cars.length)), dur: len / 38, u: Math.random(), alpha: fresh ? 1 : 0, target: 1 });
+  // Cars (Renderer.lanes): each drives its whole street, in under the towers and out on the other side.
+  const ROAD = { P: 52, wall: 22, W: 22, PX: 200, PY: 164, most: 18, past: 60 };
+  function planCars() {
+    const { W, PX, PY, past } = ROAD, right = VW + past, bottom = VH + past, all = [];
+    for (const [part, fwd] of [[0.27, false], [0.73, true]]) {
+      for (let k = 0; k * PY + W * part < VH; k++) { const y = k * PY + W * part, a = [-past, y], b = [right, y]; all.push([fwd ? [a, b] : [b, a], hashF(k, fwd ? 1 : 0, 83 + 99)]); }
+      for (let k = 0; k * PX + W * part < VW; k++) { const x = k * PX + W * part, a = [x, -past], b = [x, bottom]; all.push([fwd ? [b, a] : [a, b], hashF(k, fwd ? 3 : 2, 83 + 99)]); }
     }
+    cars = all.sort((a, b) => a[1] - b[1]).slice(0, ROAD.most).map(([[p, q]]) => ({ p, q, turn: Math.atan2(q[1] - p[1], q[0] - p[0]),
+      color: Math.floor(rand(0, meta.cars.length)), dur: Math.hypot(q[0] - p[0], q[1] - p[1]) / 38, u: Math.random() }));
+  }
+  // How far a spot on the road is from the towers standing (or rising) over it: their roofs, and the walls below those.
+  const openRoad = (f, x, y) => Math.min(sampleV(f, x, y), sampleV(f, x, y - ROAD.wall)) - ROAD.P;
+  const [carCv, roofCv] = [0, 1].map(() => document.createElement("canvas"));
+  function drawCar(ctx, f, c, lights) {
+    const im = art[`car${c.color}`], [w, h] = meta.cars[c.color]; if (!im) return;
+    const x = mix(c.p[0], c.q[0], c.u), y = mix(c.p[1], c.q[1], c.u), cos = Math.round(Math.cos(c.turn)), sin = Math.round(Math.sin(c.turn));
+    const paint = g => {
+      g.translate(x, y); g.rotate(c.turn); g.drawImage(im, -w / 2, -h / 2, w, h);
+      if (lights > 0 && art.headlights) { g.globalAlpha = lights; g.drawImage(art.headlights, w / 2 - 2, -10, 40, 20); }
+    };
+    // The car and its headlights lie in this box; most of the time it's all open road, or all under a tower.
+    const L = ctx.getTransform().a, ahead = w / 2 + 38, xs = [-w / 2 * cos, ahead * cos, -10 * sin, 10 * sin], ys = [-w / 2 * sin, ahead * sin, -10 * cos, 10 * cos];
+    const x0 = Math.floor((x + Math.min(...xs)) * L), y0 = Math.floor((y + Math.min(...ys)) * L);
+    const W = Math.ceil((x + Math.max(...xs)) * L) - x0, H = Math.ceil((y + Math.max(...ys)) * L) - y0;
+    let lo = Infinity, hi = -Infinity;
+    for (let j = 0; j <= 6; j++) for (let i = 0; i <= 6; i++) { const v = openRoad(f, (x0 + W * i / 6) / L, (y0 + H * j / 6) / L); lo = Math.min(lo, v); hi = Math.max(hi, v); }
+    if (hi < -8) return;
+    ctx.save();
+    if (lo > 8) paint(ctx);
+    else {   // at a tower's edge: cut out what it covers, pixel by pixel
+      for (const cv of [carCv, roofCv]) { cv.width = W; cv.height = H; }
+      const g = carCv.getContext("2d"), m = roofCv.getContext("2d"), px = m.createImageData(W, H);
+      for (let j = 0, o = 3; j < H; j++) for (let i = 0; i < W; i++, o += 4) px.data[o] = 255 * Math.max(0, Math.min(1, openRoad(f, (x0 + i + 0.5) / L, (y0 + j + 0.5) / L) * L + 0.5));
+      m.putImageData(px, 0, 0);
+      g.setTransform(L, 0, 0, L, -x0, -y0); g.imageSmoothingQuality = "high"; paint(g);
+      g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = "destination-in"; g.drawImage(roofCv, 0, 0);
+      ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(carCv, x0, y0);
+    }
+    ctx.restore();
   }
 
   // When icons start to move, whatever stands where land or a tower is about to rise heads off; newcomers
   // arrive once the move has settled.
   function retireLife(f) {
     for (const w of paths) if (w.target === 1 && pathMin(w.path, f) <= w.spec.minV) w.target = 0;
-    if (sc.cars) { const ok = new Set(carRoutes(f).map(routeKey)); for (const c of cars) if (!ok.has(c.key)) c.target = 0; }
   }
-  function settleLife(f) { retireLife(f); planWalkers(f, false); if (sc.cars) planCars(f, false); }   // (routes planned mid-move are checked against where it landed)
+  function settleLife(f) { retireLife(f); planWalkers(f, false); }   // (routes planned mid-move are checked against where it landed)
 
   function newBug(kind, age) {
     const b = { kind, x: rand(0, VW), y: rand(0, VH), dir: rand(0, Math.PI * 2), age, out: 1 };
@@ -1429,7 +1438,7 @@
       drifts.push({ i, w: d.w, h: d.h, y: VH * rand(0.15, 0.85), dur, off: dur * (i / 3 + 0.12) });
     });
     planWalkers(f, true); seaDark = nightAmt >= 0.5;
-    if (sc.cars) planCars(f, true);
+    if (sc.cars) planCars();
     if (sc.flutter && nightAmt < 0.5) for (let i = 0; i < 34; i++) bugs.push(newBug("b", rand(0, 16)));
   }
 
@@ -1454,8 +1463,7 @@
       w.hd = w.hd === undefined ? target : w.hd + turn(w.hd, target) * Math.min(1, dt * 3);
     }
     paths = paths.filter(w => w.target || w.alpha > 0);
-    for (const c of cars) { c.u = (c.u + dt / c.dur) % 1; c.alpha = Math.max(0, Math.min(1, c.alpha + (c.target ? fd / 0.8 : -fd / 0.5))); }
-    cars = cars.filter(c => c.target || c.alpha > 0);
+    for (const c of cars) c.u = (c.u + dt / c.dur) % 1;
     // Birds pass over every so often, in daylight.
     if (sc.birds && meta && !reduceMotion && lifeT > nextFlock) {   // (meta: not before the sprites' sizes have loaded)
       nextFlock = lifeT + rand(25, 70);
@@ -1558,7 +1566,7 @@
     sprite(m.tag, 1 - N, false); if (N > 0) sprite(w.night.tag, N, true);
   }
 
-  function drawMoving(ctx) {   // below the clouds under the icons: walkers, traffic, cloud shadows, drifting clouds
+  function drawMoving(ctx, f) {   // below the clouds under the icons: walkers, traffic, cloud shadows, drifting clouds
     for (const w of paths) {
       if (w.alpha <= 0) continue;
       if (sc.sea) { drawSea(ctx, w); continue; }
@@ -1574,16 +1582,7 @@
       ctx.restore();
     }
     const lights = sst(0.3, 0.8, nightAmt);
-    for (const c of cars) {
-      const [p, q] = c.r, u = c.u, x = mix(p[0], q[0], u), y = mix(p[1], q[1], u);
-      const a = c.alpha * (u < 0.04 ? u / 0.04 : u > 0.96 ? (1 - u) / 0.04 : 1);
-      if (a <= 0) continue;
-      ctx.save(); ctx.globalAlpha = a; ctx.translate(x, y); ctx.rotate(Math.atan2(q[1] - p[1], q[0] - p[0]));
-      const im = art[`car${c.color}`], [w, h] = meta.cars[c.color];
-      if (im) ctx.drawImage(im, -w / 2, -h / 2, w, h);
-      if (lights > 0 && art.headlights) { ctx.globalAlpha = a * lights; ctx.drawImage(art.headlights, w / 2 - 2, -10, 40, 20); }
-      ctx.restore();
-    }
+    for (const c of cars) drawCar(ctx, f, c, lights);
     for (const c of clouds) {
       if (!art.cloudShadow) break;
       const u = ((lifeT + c.off) / c.dur) % 1, x = -c.w / 2 + u * (VW + c.w);
@@ -1692,7 +1691,7 @@
       lctx.globalCompositeOperation = "lighter"; lctx.drawImage(art["campfire-night"], c.x - 64, c.y - 80, 128, 128);
       lctx.globalCompositeOperation = "source-over"; lctx.globalAlpha = 1;
     }
-    if (sceneId !== "lagoon") drawMoving(lctx);   // the walkers, then the clouds drifting high over everything
+    if (sceneId !== "lagoon") drawMoving(lctx, f);   // the walkers, then the clouds drifting high over everything
     let palmKey = "";
     for (const c of cells) {
       // A prop that won't be there once a move lands leaves right away; arriving ones wait for the ground.
@@ -1719,7 +1718,7 @@
     }
     lctx.globalAlpha = 1;
     if (surf && palmKey !== coverKey) palmCover(palmKey);
-    if (sceneId === "lagoon") drawMoving(lctx);
+    if (sceneId === "lagoon") drawMoving(lctx, f);
     if (sc.tint && nightAmt > 0) {     // the city's night tint over its rooftops, traffic and cloud shadows
       lctx.globalCompositeOperation = "source-atop"; lctx.fillStyle = `rgba(10,16,48,${0.62 * nightAmt})`;
       lctx.fillRect(0, 0, VW, VH); lctx.globalCompositeOperation = "source-over";
@@ -2053,7 +2052,6 @@
     // The lock screen is a still, so nothing fades there: whatever stood on the islands goes with them at once.
     for (const c of cellsFor[sceneId] || []) if (!propKind(c, sampleV(cur, c.x, c.y))) { c.alpha = 0; c.shown = null; }
     for (const w of paths) if (!w.target) w.alpha = 0;
-    for (const c of cars) if (!c.target) c.alpha = 0;
     for (const c of campfires) if (sampleV(cur, c.x, c.y) <= 90) c.alpha = 0;
   }
   // The demo opens on the Mac's lock screen. Iconscape can set a still snapshot of the scene as the wallpaper,
