@@ -5,6 +5,34 @@
     <link>https://iconscape.app/appcast.xml</link>
     <language>en</language>
     <item>
+      <title>Iconscape 2.4.0</title>
+      <pubDate>Fri, 25 Dec 2026 03:06:59 GMT</pubDate>
+      <sparkle:version>40</sparkle:version>
+      <sparkle:shortVersionString>2.4.0</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+      <description sparkle:format="markdown"><![CDATA[## Announcement
+Iconscape 2.4 rebuilds six scenes from the ground up: **Lagoon**, **Slopes**, **Frostland**, **Blossom Pond**, **Amberwood**, and **Pinewood Lake**. If you already have them, they're yours, free. Two new Minimal styles join them: **Circuit** and **Camo**. **Lumen Grove** is retired; its glow lives on in Lagoon's night.
+
+## New Features
+- **Redesigned**: Lagoon, Slopes, Frostland, Blossom Pond, Amberwood, and Pinewood Lake. Give them a try!
+- **Circuit** and **Camo**: two new Minimal styles, each with six palettes and custom colors
+  - Circuit: a dense circuit board with your icons as its chips. Light runs through it while your Mac charges
+  - Camo: camouflage that flows around your icons
+- Metro's traffic now drives under your rooftops and out the other side
+- Settings now shows which parts of a scene use more power
+- Iconscape uses less memory, most of all on Retina displays
+
+## Bug Fixes
+- **Show on lock screen** no longer makes macOS pile up copies of your wallpaper, which could take up a lot of storage. If you've used it, Iconscape shows you once how to clear the old copies
+- **Your Wallpaper** now brings your own wallpaper back on every Space and display after you've used **Show on lock screen**
+- Day and night now blend smoothly in every scene, with no jump partway through
+- Choosing Still stops everything right away
+- Flowing Curves and Glass Curves move cleanly when you move an icon
+- Map's cars no longer cross paths, and stray pixels in Map and Neighborhood are gone on Macs with several displays
+- More dependable license checks: a brief hiccup at the license server can no longer lock scenes you've paid for]]></description>
+      <enclosure url="https://github.com/zamanworks/iconscape/releases/download/v2.4.0/Iconscape-2.4.0.dmg" type="application/octet-stream" sparkle:edSignature="0tnpiGtdq5k92K3k0Hzr2i35AXfbplBYMvfcbjhBBCGAk4L2F1YlDQFItUkF5Nr/1J5WA36GnTnGSzvpsCPBBQ==" length="16685454" />
+    </item>
+    <item>
       <title>Iconscape 2.3.0</title>
       <pubDate>Sun, 13 Dec 2026 18:10:06 GMT</pubDate>
       <sparkle:version>37</sparkle:version>
