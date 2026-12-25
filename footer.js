@@ -265,7 +265,7 @@
       x.fillRect(bx - d * s * 2.6, y + s * .18, s * 1.6, Math.max(1, s * .06));
       fill(mix(b.hull, [60, 40, 40], .3)); blob(bx, y + s * .05, s * 1.5, s * .17);                // hull, flat colors
       fill(b.hull); x.beginPath(); x.moveTo(bx - s * 1.55, y - s * .02); x.quadraticCurveTo(bx, y - s * .2, bx + s * 1.55, y - s * .02); x.quadraticCurveTo(bx, y + s * .14, bx - s * 1.55, y - s * .02); x.fill();
-      fill(b.top); x.beginPath(); x.roundRect(bx - s * .16, y - s * .62, s * .32, s * .52, s * .12); x.fill();   // paddler
+      fill(b.top); x.beginPath(); (x.roundRect || x.rect).call(x, bx - s * .16, y - s * .62, s * .32, s * .52, s * .12); x.fill();   // paddler
       fill(b.skin); x.beginPath(); x.arc(bx, y - s * .76, s * .16, 0, 7); x.fill();
       fill(b.hair); x.beginPath(); x.arc(bx - d * s * .02, y - s * .8, s * .16, Math.PI * 1.05, Math.PI * 1.95); x.fill();
       const a = Math.sin(t * 2.1 + b.p) * .8, ca = Math.cos(a), sa = Math.sin(a);                // eased strokes

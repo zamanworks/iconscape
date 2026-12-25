@@ -27,7 +27,9 @@ const CHECKOUT = { // scene id → Polar checkout link
   neonstrips: "https://buy.polar.sh/polar_cl_pThOGVrf7J8H7c8B0TueK3F06VZvLio2BZEou1FCcdS",
   paperwaves: "https://buy.polar.sh/polar_cl_j6jWj3MUAiadfNYDb9UhpTeyG5eruD81HTZ5U2apA2f",
   neonwaves: "https://buy.polar.sh/polar_cl_fFb4V26wHrpdrMCqi2i1cVXaTBgz3npilw1zk3Fmhba",
-  contours: "https://buy.polar.sh/polar_cl_R89QinqB0ZP6OyEzFd4FyTG9yxIEBCZfumVJv394lqD"
+  contours: "https://buy.polar.sh/polar_cl_R89QinqB0ZP6OyEzFd4FyTG9yxIEBCZfumVJv394lqD",
+  circuit: "https://buy.polar.sh/polar_cl_5rpXXH07NopJAFDnTvky0Fi0mgBIYsY95fPIC1D4N5f",
+  camo: "https://buy.polar.sh/polar_cl_34VNa3dtTVMrw6NZXLWgfVnvrzXnLfz4KBf4q37m5zs"
 };
 
 const SCENES = [
@@ -56,6 +58,8 @@ const SCENES = [
   ["paperwaves", "Paper Waves", "Wavy layers of cut paper that flow around your icons", false],
   ["neonwaves", "Neon Waves", "Dark wavy layers lit in neon, flowing around your icons", false],
   ["contours", "Contours", "A bold two-color topo map whose lines swirl around your icons", false],
+  ["circuit", "Circuit", "A dense circuit board, with your icons as its chips", false],
+  ["camo", "Camo", "Camouflage that flows around your icons", false],
   ["curves", "Flowing Curves", "Layered contour bands that bend around your icons", false],
   ["glasscurves", "Glass Curves", "Curves in layers of liquid glass over a vivid gradient", false],
   ["silk", "Silk", "Satin folds that swell around your icons", false],
@@ -65,7 +69,7 @@ const SCENES = [
 
 const darkMode = matchMedia("(prefers-color-scheme: dark)");
 const stillMotion = matchMedia("(prefers-reduced-motion: reduce)");
-const MEDIA = "?v=15";   // bump when the stills and loops are re-rendered, so browsers don't keep the old ones
+const MEDIA = "?v=16";   // bump when the stills and loops are re-rendered, so browsers don't keep the old ones
 const thumbSrc = id => `${IMG}thumbs/${id}${darkMode.matches ? "-night" : ""}.jpg${MEDIA}`;
 const fullSrc = id => `${IMG}${id}${darkMode.matches ? "-night" : ""}.jpg${MEDIA}`;
 const loopSrc = (id, hd) => `${IMG}loops${hd ? "-hd" : ""}/${id}${darkMode.matches ? "-night" : ""}.mp4${MEDIA}`;
@@ -78,14 +82,15 @@ function openLB(i) {
   const [id, name, blurb, free] = SCENES[cur];
   lb.classList.remove("show");
   lbImg.src = fullSrc(id); lbImg.alt = `${name} scene`;
-  if (!stillMotion.matches) { lbVid.src = loopSrc(id, true); lbVid.play().catch(() => {}); }
+  if (!stillMotion.matches) { lbVid.src = loopSrc(id, true); lbVid.play().catch(() => {}); } else stopLB();
   const buy = CHECKOUT[id];
   lbCap.querySelector("b").textContent = name;
   lbCap.querySelector("span").innerHTML = `${blurb} · ${free ? "Free" : (buy ? `<a href="${buy}">Buy for $2</a>` : "$2")}`;
   if (lb.hidden) { lastFocus = document.activeElement; lb.hidden = false; lb.querySelector(".lb-close").focus(); }
   requestAnimationFrame(() => requestAnimationFrame(() => lb.classList.add("show")));
 }
-function closeLB() { lb.hidden = true; lb.classList.remove("show"); lbVid.pause(); lbVid.removeAttribute("src"); lastFocus && lastFocus.focus(); }
+function stopLB() { lbVid.pause(); lbVid.removeAttribute("src"); lbVid.load(); }
+function closeLB() { lb.hidden = true; lb.classList.remove("show"); stopLB(); lastFocus && lastFocus.focus(); }
 lb.querySelector(".lb-close").onclick = closeLB;
 lb.querySelector(".lb-prev").onclick = () => openLB(cur - 1);
 lb.querySelector(".lb-next").onclick = () => openLB(cur + 1);

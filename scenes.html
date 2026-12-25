@@ -29,7 +29,7 @@
 <link rel="icon" type="image/png" sizes="96x96" href="/img/favicon-96.png?v=3">
 <link rel="icon" type="image/png" sizes="192x192" href="/img/favicon-192.png?v=3">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3">
-<link rel="stylesheet" href="style.css?v=2.4.3"><link rel="stylesheet" href="preview.css?v=2.4.0">
+<link rel="stylesheet" href="style.css?v=2.4.3"><link rel="stylesheet" href="preview.css?v=2.4.5">
 <script>try { if (sessionStorage.getItem("arrive")) { sessionStorage.removeItem("arrive"); document.documentElement.classList.add("arrived"); } } catch (e) {}</script>
 </head>
 <body>
@@ -66,12 +66,12 @@
   <button class="lb-next" aria-label="Next scene">›</button>
 </div>
 
-<script src="scenes.js?v=2.4.3"></script>
+<script src="scenes.js?v=2.4.5"></script>
 <script>
 // Each scene as a tile: hovering plays its loop over the picture, clicking opens it large.
 // Grouped like Settings › Scenes: the scenery scenes, then Minimal, then Your Wallpaper (the enlarged view steps through them in this order too).
 const grid = document.getElementById("grid");
-const GROUPS = [["Minimal", ["arcs", "strips", "neonstrips", "paperwaves", "neonwaves", "contours", "curves", "glasscurves", "silk", "facets", "hexglow"]], ["Your Wallpaper", ["wallpaper"]]];
+const GROUPS = [["Minimal", ["arcs", "strips", "neonstrips", "paperwaves", "neonwaves", "contours", "circuit", "camo", "curves", "glasscurves", "silk", "facets", "hexglow"]], ["Your Wallpaper", ["wallpaper"]]];
 const groupOf = id => GROUPS.findIndex(([, ids]) => ids.includes(id)) + 1;
 SCENES.sort((a, b) => groupOf(a[0]) - groupOf(b[0]));
 SCENES.forEach(([id, name, blurb, free], i) => {

@@ -256,13 +256,13 @@
   const SAND = hex(LAG.sand), WETS = hex(LAG.wet), INK = hex(LAG.reefInk), MOON = hex(0x9AAAE0);
   const NG = [0x040C20, 0x071633, 0x0C2550, 0x103264, 0x0B2650, 0x121726, 0x192B48, 0x1D4070].map(hex);
   function nightGradeJS(c, out) {   // Lagoon2's nightGrade (0–255), before the moonlight
-    const l = (c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11) / 255, w = [0, 0, 0], land = [0, 0, 0];
-    const mx = (a, b, t) => [0, 1, 2].map(e => a[e] + (b[e] - a[e]) * t);
-    let water = mx(NG[0], NG[1], 0.6 * sst(0.62, 0.5, l));
-    water = mx(water, NG[2], 1 - sst(0.36, 0.52, l)); water = mx(water, NG[3], 1 - sst(0.3, 0.42, l)); water = mx(water, NG[4], sst(0.62, 0.8, l) * 0.7);
-    const ld = l < 0.75 ? mx(NG[5], NG[6], sst(0.5, 0.75, l)) : mx(NG[6], NG[7], sst(0.75, 0.9, l));
-    const o = mx(water, ld, sst(-0.06, 0.05, (c[0] - c[2]) / 255));
-    for (let e = 0; e < 3; e++) out[e] = Math.min(255, o[e] / MOON[e] * 255);
+    const l = (c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11) / 255, isLand = sst(-0.06, 0.05, (c[0] - c[2]) / 255);
+    const w1 = 0.6 * sst(0.62, 0.5, l), w2 = 1 - sst(0.36, 0.52, l), w3 = 1 - sst(0.3, 0.42, l), w4 = sst(0.62, 0.8, l) * 0.7;
+    const k = l < 0.75 ? 5 : 6, lt = l < 0.75 ? sst(0.5, 0.75, l) : sst(0.75, 0.9, l);
+    for (let e = 0; e < 3; e++) {
+      const water = mix(mix(mix(mix(NG[0][e], NG[1][e], w1), NG[2][e], w2), NG[3][e], w3), NG[4][e], w4);
+      out[e] = Math.min(255, mix(water, mix(NG[k][e], NG[k + 1][e], lt), isLand) / MOON[e] * 255);
+    }
     return out;
   }
 
@@ -587,8 +587,7 @@
         if (causImg) { gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, texs[7]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, causImg); }
       },
       background(day, nightImg) {
-        for (const [unit, im] of [[2, day], [3, nightImg || day]]) {
-          if (!im) continue;
+        for (const [unit, im] of [[2, day || nightImg], [3, nightImg || day]]) {
           gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, texs[unit]);
           gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im);
         }
@@ -1088,7 +1087,7 @@
     for (const p of live) if (!p.edge && p.seed < 0.4) {
       const w = p.r * 1.2, h = p.r * 0.32;
       ctx.save(); ctx.translate(p.x + p.r * 0.35, p.y + p.r * 0.55); ctx.rotate(0.5);
-      ctx.beginPath(); ctx.roundRect(-w / 2, -h / 2, w, h, h * 0.48); ctx.fill(); ctx.restore();
+      ctx.beginPath(); (ctx.roundRect || ctx.rect).call(ctx, -w / 2, -h / 2, w, h, h * 0.48); ctx.fill(); ctx.restore();
     }
     for (const p of live) if ((!p.edge && p.seed > 0.3) || p.seed > 0.6) { const j = jit(p, 53); stamp(p, 3, -p.r * (0.18 + j * 0.12), -p.r * (0.24 + j * 0.12), 0.6 + j * 0.12); }
     for (const p of live) if (!p.edge && p.seed > 0.72) { stamp(p, 2, p.r * 0.12, p.r * 0.16, 0.7); stamp(p, 3, -p.r * 0.1, -p.r * 0.12, 0.6); }
@@ -1728,15 +1727,20 @@
   // ---------- Switching scenes: the new one grows out from the icons over the old one ----------
   const maskCv = document.createElement("canvas"); maskCv.width = cols; maskCv.height = rows;
   const snapCv = document.createElement("canvas");
-  let pendingScene = null;
+  let pendingScene = null, shownBg = null;
   async function setScene(id) {
     if (id === sceneId || !SCENES[id]) return;
-    if (switching) { pendingScene = id; return; }
+    if (switching || !cur) { pendingScene = id; return; }   // (before the sprites are in: once they are)
     const s = SCENES[id];
     root.querySelectorAll("[data-scene]").forEach(b => b.classList.toggle("on", b.dataset.scene === id));
     switching = { loading: true };
     const [day, nightImg] = await Promise.all([s.bg && loadBg(s.bg, false), s.bg && loadBg(s.bg, true), loadSceneArt(id)]);
-    if (s.bg) ground.background(day, nightImg);
+    if (s.bg && !day && !nightImg) {   // offline: stay here
+      switching = null; pendingScene = null;
+      root.querySelectorAll("[data-scene]").forEach(b => b.classList.toggle("on", b.dataset.scene === sceneId));
+      return;
+    }
+    if (s.bg) ground.background(...(shownBg = [day, nightImg]));
     // Freeze what's on screen now (the moon tint included), then build the new scene underneath.
     snapCv.width = oldCv.width; snapCv.height = oldCv.height;
     const sx = snapCv.getContext("2d");
@@ -1784,7 +1788,7 @@
   }
 
   // ---------- Loop (sleeps when off-screen or the tab is hidden) ----------
-  let visible = true, running = false, last = 0, redrawAll = false;
+  let visible = true, running = false, last = 0, busyAt = 0, redrawAll = false;
   function frame(now) {
     running = false;
     if (!visible || document.hidden || !cur) return;   // (nothing to draw until the sprites and the first field are in)
@@ -1826,7 +1830,9 @@
     stepRain(live);
     drawSky();
     if (switching && !switching.loading) drawReveal();
-    if (locked && !morph && !switching && nightAmt === goal) return;   // nothing moves until it's unlocked
+    if (morph || switching || nightAmt !== goal || groundDirty) busyAt = now;
+    if (locked && busyAt !== now) return;             // nothing moves until it's unlocked
+    if (reduceMotion && now - busyAt > 3000) return;  // or with Reduce Motion, once a change has settled
     wake();
   }
   function wake() { if (!running) { running = true; requestAnimationFrame(frame); } }
@@ -2163,9 +2169,23 @@
   }
 
   // ---------- Start ----------
+  let lagoonMaps = null;
+  // Safari can throw the drawing away while the tab is in the background: set it up again.
+  for (const cv of [groundCv, surfCv]) cv.addEventListener("webglcontextlost", e => e.preventDefault());
+  groundCv.addEventListener("webglcontextrestored", async () => {
+    Object.assign(ground, gpuGround(groundCv));
+    if (lagoonMaps) ground.lagoonArt(...await lagoonMaps);
+    if (shownBg) ground.background(...shownBg);
+    if (cur) { sizeCanvases(); redrawAll = true; last = 0; wake(); }
+  });
+  surfCv.addEventListener("webglcontextrestored", () => {
+    if (!surf) return;
+    Object.assign(surf, gpuSurf(surfCv));
+    if (cur) { sizeCanvases(); if (coverCv) surf.cover(coverCv); redrawAll = true; last = 0; wake(); }
+  });
   fetch("/sprites/sprites.json" + ART).then(r => r.json()).then(m => {
     meta = m;
-    const lagoonMaps = Promise.all([loadImg("/sprites/reef.webp" + ART), ground.gpu ? loadImg("/sprites/caustics.png" + ART) : null]).then(([r, c]) => ground.lagoonArt(r, c));
+    lagoonMaps = Promise.all([loadImg("/sprites/reef.webp" + ART), ground.gpu ? loadImg("/sprites/caustics.png" + ART) : null]).then(maps => { ground.lagoonArt(...maps); return maps; });
     return Promise.all([loadArt(), loadSceneArt("lagoon"), lagoonMaps]);
   }).then(() => {
     sizeCanvases();
@@ -2181,8 +2201,9 @@
     root.classList.add("ready");
     wake();
     // Fetch the other free scenes' backgrounds once the page has settled, so switching is instant.
+    if (pendingScene) { const p = pendingScene; pendingScene = null; setScene(p); }
     if (ground.gpu && !nf) setTimeout(() => { loadBg("meadow", false); loadBg("metro", false); loadSceneArt("meadow"); loadSceneArt("metro"); }, 2500);
-  });
+  }).catch(() => { root.classList.add("still"); });   // (the pictures didn't come: a still of Lagoon)
   let rz;
   addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => { if (!cur) return; sizeCanvases(); redrawAll = true; wake(); }, 200); });   // (start sizes them itself)
 })();
