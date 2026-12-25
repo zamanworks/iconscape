@@ -5,6 +5,20 @@
     <link>https://iconscape.app/appcast.xml</link>
     <language>en</language>
     <item>
+      <title>Iconscape 2.4.1</title>
+      <pubDate>Fri, 25 Dec 2026 12:59:17 GMT</pubDate>
+      <sparkle:version>41</sparkle:version>
+      <sparkle:shortVersionString>2.4.1</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+      <description sparkle:format="markdown"><![CDATA[## New Features
+- **Your lock screen is now up to you.** The automatic **Show on lock screen** switch is gone, because macOS kept a copy of every wallpaper it set. Instead, click **Set Lock Screen** in the menu bar (where **Save Snapshot** was), save the picture, and choose it in Wallpaper Settings
+
+## Bug Fixes
+- Iconscape no longer sets your wallpaper, so it can't make macOS pile up copies. The picture you have now stays until you change it
+- Picking Day, Golden Hour, or Night now stays put, even in Dark Mode. **Go dark with Dark Mode** only applies to Auto]]></description>
+      <enclosure url="https://github.com/zamanworks/iconscape/releases/download/v2.4.1/Iconscape-2.4.1.dmg" type="application/octet-stream" sparkle:edSignature="A846KZqd0igMK6HrghMfLYBsakD2A2CUm3sJPPlB3eWapOAprKgrXWYar6x/V/tFa9tPKrPv4+FmOIpCulUTAg==" length="16622777" />
+    </item>
+    <item>
       <title>Iconscape 2.4.0</title>
       <pubDate>Fri, 25 Dec 2026 03:06:59 GMT</pubDate>
       <sparkle:version>40</sparkle:version>
